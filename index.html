@@ -2,7 +2,14 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sổ Quỹ">
+<meta name="theme-color" content="#1b3a2f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <title>Sổ Quỹ — Quản lý chi tiêu</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -43,7 +50,9 @@
     .app-layout{padding-left:82px;}
   }
   @media (max-width:480px){
-    body{padding:16px 10px 92px;}
+    body{
+      padding:calc(16px + env(safe-area-inset-top)) 10px calc(96px + env(safe-area-inset-bottom));
+    }
   }
 
   .sr-only{
@@ -188,7 +197,7 @@
   @media (max-width:1024px){
     .icon-rail{
       top:auto;
-      bottom:12px;
+      bottom:calc(12px + env(safe-area-inset-bottom));
       left:50%;
       transform:translateX(-50%);
       width:auto;
@@ -1082,6 +1091,247 @@
   .budget-alert-banner.warn{display:block; background:rgba(184,146,63,0.16); border:1px solid var(--brass); color:#6b5219;}
   .budget-alert-banner.over{display:block; background:rgba(161,61,61,0.12); border:1px solid rgba(161,61,61,0.45); color:var(--stamp-red);}
 
+  /* ---------- Weekly Spending Card (Chi tiêu theo tuần) ---------- */
+  .weekly-card{
+    margin-top:20px;
+    background:var(--paper);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    padding:18px;
+    box-shadow:0 10px 24px -18px rgba(27,58,47,0.4);
+  }
+  .weekly-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:12px;
+  }
+  .weekly-head h2{
+    font-family:'Fraunces', serif;
+    font-size:17px;
+    font-weight:600;
+    margin:0;
+  }
+  .weekly-range-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    color:var(--muted);
+    margin-top:2px;
+  }
+  .weekly-nav{
+    display:inline-flex;
+    align-items:center;
+    background:#fff;
+    border:1px solid var(--paper-line);
+    border-radius:9px;
+    overflow:hidden;
+  }
+  .weekly-nav button{
+    width:auto;
+    border-radius:0;
+    padding:6px 10px;
+    font-size:11.5px;
+    background:transparent;
+    color:var(--ink);
+    border:none;
+  }
+  .weekly-nav button:hover:not(:disabled){
+    background:rgba(27,58,47,0.07);
+    opacity:1;
+  }
+  .weekly-nav button:disabled{opacity:0.35; cursor:not-allowed;}
+  .weekly-nav .weekly-today-btn{
+    border-left:1px solid var(--paper-line);
+    border-right:1px solid var(--paper-line);
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+  }
+  .weekly-kpis{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:8px;
+    margin-bottom:14px;
+  }
+  @media (max-width:520px){ .weekly-kpis{grid-template-columns:1fr;} }
+  .weekly-kpi{
+    background:rgba(27,58,47,0.035);
+    border:1px solid var(--paper-line);
+    border-radius:10px;
+    padding:9px 12px;
+  }
+  .weekly-kpi-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    text-transform:uppercase;
+    letter-spacing:.05em;
+    color:var(--muted);
+    margin-bottom:3px;
+  }
+  .weekly-kpi-val{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .weekly-kpi-val.out{color:var(--stamp-red);}
+  .weekly-kpi-sub{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    color:var(--muted);
+    margin-top:2px;
+  }
+  .weekly-bars{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:8px;
+    align-items:end;
+    height:132px;
+    padding:12px 10px 8px;
+    background:#fff;
+    border:1px solid var(--paper-line);
+    border-radius:11px;
+  }
+  @media (max-width:480px){ .weekly-bars{gap:4px; padding:10px 6px 8px;} }
+  .weekly-bar-col{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    height:100%;
+    gap:5px;
+  }
+  .weekly-bar-amt{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:9.5px;
+    color:var(--muted);
+    white-space:nowrap;
+  }
+  .weekly-bar-track{
+    width:100%;
+    max-width:30px;
+    flex:1;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+  }
+  .weekly-bar-fill{
+    width:100%;
+    min-height:4px;
+    border-radius:6px 6px 3px 3px;
+    background:#d6d2c2;
+    transition:height 220ms ease, background-color 220ms ease;
+  }
+  .weekly-bar-fill.has-val{background:var(--ink-soft);}
+  .weekly-bar-fill.is-today{background:#ff7040;}
+  .weekly-bar-day{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    font-weight:600;
+    color:var(--muted);
+  }
+  .weekly-bar-col.is-today .weekly-bar-day{
+    color:#ff7040;
+  }
+  .weekly-lookup{
+    margin-top:14px;
+    padding-top:12px;
+    border-top:1px dashed var(--paper-line);
+  }
+  .weekly-lookup-head{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    flex-wrap:wrap;
+    margin-bottom:8px;
+  }
+  .weekly-lookup-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+    color:var(--ink-soft);
+  }
+  .weekly-cat-chips{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-bottom:10px;
+  }
+  .weekly-cat-chip{
+    width:auto;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:5px 10px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:600;
+    background:#fff;
+    border:1px solid var(--paper-line);
+    color:var(--ink);
+  }
+  .weekly-cat-chip .wcc-amt{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--stamp-red);
+    font-size:11.5px;
+  }
+  .weekly-cat-chip .wcc-pct{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--muted);
+    font-size:10.5px;
+  }
+  .weekly-cat-chip.active{
+    background:var(--ink);
+    color:var(--paper);
+    border-color:var(--ink);
+  }
+  .weekly-cat-chip.active .wcc-amt,
+  .weekly-cat-chip.active .wcc-pct{
+    color:var(--brass-soft);
+  }
+  .weekly-tx-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    background:#fff;
+    border:1px solid var(--paper-line);
+    border-radius:10px;
+    overflow:hidden;
+  }
+  .weekly-tx-item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:9px 12px;
+    border-bottom:1px solid var(--paper-line);
+    font-size:13px;
+  }
+  .weekly-tx-item:last-child{border-bottom:none;}
+  .weekly-tx-left{display:flex; flex-direction:column; gap:2px; min-width:0;}
+  .weekly-tx-name{font-weight:600; color:var(--ink);}
+  .weekly-tx-meta{font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--muted);}
+  .weekly-tx-amt{font-family:'IBM Plex Mono', monospace; font-weight:600; color:var(--stamp-red); white-space:nowrap;}
+  .metric-table-card{
+    background:#fff;
+    border:1px solid var(--paper-line);
+    border-radius:11px;
+    padding:14px 16px;
+  }
+  .metric-table-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    font-weight:600;
+    letter-spacing:.07em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:8px;
+  }
+
   /* ---------- Line Chart Card ---------- */
   .chart-card{
     margin-top:20px; background:var(--paper); border:1px solid var(--paper-line);
@@ -1320,7 +1570,7 @@
       </li>
 
       <li class="icon-rail__item">
-        <button type="button" class="icon-rail__btn" data-rail-view="monthAnalysis" aria-label="Phân tích tháng" aria-describedby="tip-monthAnalysis">
+        <button type="button" class="icon-rail__btn" data-rail-view="monthAnalysis" aria-label="Báo cáo 4 tuần" aria-describedby="tip-monthAnalysis">
           <span class="icon-rail__icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
               <path d="M3 3v18h18"/>
@@ -1329,7 +1579,7 @@
           </span>
           <span class="icon-rail__dot" aria-hidden="true"></span>
         </button>
-        <span id="tip-monthAnalysis" role="tooltip" class="icon-rail__label">Phân tích tháng</span>
+        <span id="tip-monthAnalysis" role="tooltip" class="icon-rail__label">Báo cáo 4 tuần</span>
       </li>
 
       <li class="icon-rail__item">
@@ -1369,14 +1619,14 @@
       <button type="button" class="ny-banner-btn" id="nyJumpBtn">Xem bảng thống kê năm →</button>
     </div>
 
-    <!-- THÔNG BÁO KHI CÓ THÁNG VỪA KẾT THÚC -->
+    <!-- THÔNG BÁO TỔNG KẾT TUẦN / CHU KỲ 4 TUẦN -->
     <div class="eom-banner" id="eomBanner">
       <div class="eom-banner-text">
-        <strong id="eomBannerTitle">📑 Đã kết thúc tháng</strong>
-        <span id="eomBannerSub">Bản phân tích &amp; nhận xét chi tiêu tháng vừa qua đã sẵn sàng.</span>
+        <strong id="eomBannerTitle">📑 Tổng kết tuần vừa qua</strong>
+        <span id="eomBannerSub">Số liệu tuần &amp; chu kỳ 4 tuần (= 1 tháng) đã sẵn sàng.</span>
       </div>
       <div class="eom-banner-actions">
-        <button type="button" class="eom-banner-btn" id="eomJumpBtn">Đọc phân tích tháng →</button>
+        <button type="button" class="eom-banner-btn" id="eomJumpBtn">Xem báo cáo số →</button>
         <button type="button" class="eom-banner-close" id="eomDismissBtn" title="Ẩn thông báo này">✕</button>
       </div>
     </div>
@@ -1387,7 +1637,7 @@
         <div class="eyebrow">Sổ quỹ cá nhân</div>
         <div class="header-quick-links">
           <button type="button" class="header-quick-link" id="quickToWeekPlannerBtn">📅 Kế hoạch tuần</button>
-          <button type="button" class="header-quick-link" id="quickToAnalysisBtn">🧠 Phân tích tháng</button>
+          <button type="button" class="header-quick-link" id="quickToAnalysisBtn">📈 Báo cáo 4 tuần</button>
           <button type="button" class="header-quick-link" id="scrollToAnnualBtn">📊 Tổng kết năm (1/1)</button>
         </div>
       </div>
@@ -1451,8 +1701,8 @@
         <span>📒 Sổ ghi &amp; Biểu đồ</span>
       </button>
       <button type="button" class="section-tab-btn" data-view="monthAnalysis" id="tabBtnMonthAnalysis">
-        <span>🧠 Phân tích tháng</span>
-        <span class="tab-pill-badge" id="tabAnalysisBadge">Mới</span>
+        <span>📈 Báo cáo 4 tuần</span>
+        <span class="tab-pill-badge" id="tabAnalysisBadge">4T</span>
       </button>
       <button type="button" class="section-tab-btn" data-view="annual" id="tabBtnAnnual">
         <span>📊 Tổng kết năm</span>
@@ -1536,28 +1786,70 @@
 
       <div class="budget-card">
         <div class="budget-head">
-          <h3>Giới hạn chi tiêu hàng tháng</h3>
+          <h3>Giới hạn chi tiêu hằng tuần</h3>
           <div class="budget-actions">
             <button class="budget-clear-btn" id="budgetClearBtn" style="display:none;">Xóa giới hạn</button>
             <button class="budget-edit-btn" id="budgetEditBtn">Đặt / Sửa</button>
           </div>
         </div>
         <div class="budget-set" id="budgetSetForm" style="display:none;">
-          <input type="text" class="amount-input" id="budgetLimitInput" placeholder="Ví dụ: 5,000,000" inputmode="numeric">
-          <button class="btn-setup" id="budgetSaveBtn">Lưu giới hạn</button>
+          <input type="text" class="amount-input" id="budgetLimitInput" placeholder="Ví dụ: 1,500,000" inputmode="numeric">
+          <button class="btn-setup" id="budgetSaveBtn">Lưu giới hạn tuần</button>
         </div>
-        <div id="budgetDisplayNoLimit" class="budget-empty">Bạn chưa đặt giới hạn chi tiêu hàng tháng. Bấm "Đặt / Sửa" để nhập mức trần chi tiêu mỗi tháng.</div>
+        <div id="budgetDisplayNoLimit" class="budget-empty">Chưa đặt giới hạn tuần. Bấm "Đặt / Sửa" để nhập mức trần chi tiêu mỗi tuần (4 tuần = 1 tháng).</div>
         <div id="budgetDisplay" style="display:none;">
           <div class="budget-row">
-            <span id="budgetMonthLabel">Đã chi tháng này</span>
+            <span id="budgetMonthLabel">Đã chi tuần này</span>
             <span id="budgetSpentValue">0 ₫</span>
           </div>
           <div class="budget-bar"><div class="budget-bar-fill" id="budgetBarFill"></div></div>
           <div class="budget-row small">
-            <span id="budgetLimitText">Giới hạn: 0 ₫</span>
+            <span id="budgetLimitText">Giới hạn tuần: 0 ₫</span>
             <span id="budgetRemainingText">Còn lại: 0 ₫</span>
           </div>
           <div class="budget-alert-banner" id="budgetAlertBanner"></div>
+        </div>
+      </div>
+
+      <div class="weekly-card">
+        <div class="weekly-head">
+          <div>
+            <h2>Chi tiêu theo tuần</h2>
+            <div class="weekly-range-label" id="weeklyRangeLabel">Tuần này (T2 – CN)</div>
+          </div>
+          <div class="weekly-nav">
+            <button type="button" id="weeklyPrevBtn" title="Tuần trước">◀</button>
+            <button type="button" class="weekly-today-btn" id="weeklyCurrentBtn">Tuần này</button>
+            <button type="button" id="weeklyNextBtn" title="Tuần sau">▶</button>
+          </div>
+        </div>
+        <div class="weekly-kpis">
+          <div class="weekly-kpi">
+            <div class="weekly-kpi-label">Tổng chi tuần</div>
+            <div class="weekly-kpi-val out" id="weeklyTotalExpense">−0 ₫</div>
+            <div class="weekly-kpi-sub" id="weeklyWoWText">So với tuần trước: —</div>
+          </div>
+          <div class="weekly-kpi">
+            <div class="weekly-kpi-label">Trung bình / ngày</div>
+            <div class="weekly-kpi-val" id="weeklyAvgDaily">0 ₫</div>
+            <div class="weekly-kpi-sub" id="weeklyTxCountText">0 khoản chi</div>
+          </div>
+          <div class="weekly-kpi">
+            <div class="weekly-kpi-label">Ngày chi nhiều nhất</div>
+            <div class="weekly-kpi-val" id="weeklyPeakDay">—</div>
+            <div class="weekly-kpi-sub" id="weeklyPeakAmt">0 ₫</div>
+          </div>
+        </div>
+        <div class="weekly-bars" id="weeklyBars" aria-label="Biểu đồ chi tiêu 7 ngày trong tuần"></div>
+
+        <!-- TRA CỨU ĐÃ TIÊU VÀO NHỮNG MỤC GÌ TRONG TUẦN -->
+        <div class="weekly-lookup">
+          <div class="weekly-lookup-head">
+            <span class="weekly-lookup-title">Tra cứu đã tiêu vào những mục gì trong tuần</span>
+            <span class="weekly-range-label" id="weeklyLookupCount">0 mục</span>
+          </div>
+          <div class="weekly-cat-chips" id="weeklyCatChips"></div>
+          <ul class="weekly-tx-list" id="weeklyTxList"></ul>
         </div>
       </div>
 
@@ -1612,20 +1904,20 @@
 
       <div class="monthly-card">
         <div class="monthly-head">
-          <h2>Bảng so sánh Thu &amp; Chi theo từng tháng</h2>
-          <span class="monthly-sub">Chênh lệch % so với tháng trước · Bấm "Phân tích" để đọc nhận xét tháng</span>
+          <h2>Tổng kết chu kỳ 4 tuần (= 1 tháng)</h2>
+          <span class="monthly-sub">Cứ 4 tuần gộp thành 1 tháng · Bấm vào tuần để tra cứu chi tiết</span>
         </div>
         <div class="monthly-table-wrap">
           <table class="monthly-table">
             <thead>
               <tr>
-                <th>Tháng</th>
+                <th>Tuần</th>
                 <th class="num">Tổng Thu</th>
                 <th class="num">Tổng Chi</th>
-                <th class="num">So với tháng trước (%)</th>
-                <th class="num">Chênh lệch Thu−Chi</th>
-                <th class="num">Giới hạn</th>
-                <th class="num">Nhận xét</th>
+                <th class="num">% vs Tuần trước</th>
+                <th class="num">Chênh lệch</th>
+                <th class="num">Hạn mức tuần</th>
+                <th class="num">Báo cáo</th>
               </tr>
             </thead>
             <tbody id="monthlyTableBody"></tbody>
@@ -1659,24 +1951,24 @@
     </section>
 
     <!-- =====================================================================
-         MỤC 2: PHÂN TÍCH KẾT THÚC THÁNG
+         MỤC 2: BÁO CÁO SỐ LIỆU HẰNG TUẦN & CHU KỲ 4 TUẦN (= 1 THÁNG)
          ===================================================================== -->
     <section class="view-section" id="viewMonthAnalysis">
       <div class="analysis-card">
         <div class="analysis-head">
           <div class="analysis-title-block">
             <div class="analysis-title-row">
-              <h2>Phân tích kết thúc tháng</h2>
-              <span class="month-status-pill closed" id="analysisMonthStatusPill">✓ Đã kết thúc tháng</span>
+              <h2>Báo cáo 4 tuần (= 1 tháng)</h2>
+              <span class="month-status-pill closed" id="analysisMonthStatusPill">4 tuần = 1 tháng</span>
             </div>
-            <span class="analysis-sub" id="analysisSubtitle">Bản nhận xét tự động dựa trên dữ liệu thu, chi và nhãn phân loại trong tháng</span>
+            <span class="analysis-sub" id="analysisSubtitle">Tổng hợp số liệu theo chu kỳ 4 tuần</span>
           </div>
 
           <div class="analysis-nav-controls">
             <div class="month-nav-group">
-              <button type="button" class="month-nav-btn" id="analysisPrevMonthBtn" title="Chuyển sang tháng trước">◀ Tháng trước</button>
-              <select class="chart-month-select" id="analysisMonthSelect" aria-label="Chọn tháng cần phân tích"></select>
-              <button type="button" class="month-nav-btn" id="analysisNextMonthBtn" title="Chuyển sang tháng sau">Tháng sau ▶</button>
+              <button type="button" class="month-nav-btn" id="analysisPrevMonthBtn" title="Chu kỳ 4 tuần trước">◀ 4 tuần trước</button>
+              <select class="chart-month-select" id="analysisMonthSelect" aria-label="Chọn chu kỳ 4 tuần"></select>
+              <button type="button" class="month-nav-btn" id="analysisNextMonthBtn" title="Chu kỳ 4 tuần sau">4 tuần sau ▶</button>
             </div>
           </div>
         </div>
@@ -1684,31 +1976,31 @@
         <div class="analysis-body">
           <div class="analysis-kpis">
             <div class="akpi">
-              <div class="akpi-label">Tổng Thu tháng</div>
+              <div class="akpi-label">Thu (4 tuần)</div>
               <div class="akpi-val in" id="anKpiIncome">+0 ₫</div>
-              <div class="akpi-sub" id="anKpiIncomeMoM">So với tháng trước: —</div>
+              <div class="akpi-sub" id="anKpiIncomeMoM">vs kỳ trước: —</div>
             </div>
             <div class="akpi">
-              <div class="akpi-label">Tổng Chi tháng</div>
+              <div class="akpi-label">Chi (4 tuần)</div>
               <div class="akpi-val out" id="anKpiExpense">−0 ₫</div>
-              <div class="akpi-sub" id="anKpiExpenseMoM">So với tháng trước: —</div>
+              <div class="akpi-sub" id="anKpiExpenseMoM">vs kỳ trước: —</div>
             </div>
             <div class="akpi">
-              <div class="akpi-label">Tích lũy / Chênh lệch</div>
+              <div class="akpi-label">Chênh lệch (4 tuần)</div>
               <div class="akpi-val" id="anKpiNet">0 ₫</div>
-              <div class="akpi-sub" id="anKpiSaveRate">Tỷ lệ giữ lại: —</div>
+              <div class="akpi-sub" id="anKpiSaveRate">Giữ lại: —</div>
             </div>
             <div class="akpi">
-              <div class="akpi-label">Nhãn chi cao nhất</div>
+              <div class="akpi-label">Mục chi lớn nhất</div>
               <div class="akpi-val" id="anKpiTopTag" style="font-size:13.5px;">—</div>
-              <div class="akpi-sub" id="anKpiTopTagShare">Chiếm tỷ trọng: —</div>
+              <div class="akpi-sub" id="anKpiTopTagShare">Tỷ trọng: —</div>
             </div>
           </div>
 
           <div class="verdict-box neutral" id="anVerdictBox">
             <div>
-              <div class="verdict-label" id="anVerdictCategory">Đánh giá tổng kết tháng</div>
-              <div class="verdict-headline" id="anVerdictHeadline">Đang tổng hợp dữ liệu...</div>
+              <div class="verdict-label" id="anVerdictCategory">Tóm tắt số liệu</div>
+              <div class="verdict-headline" id="anVerdictHeadline">Đang tổng hợp...</div>
             </div>
           </div>
 
@@ -1716,17 +2008,17 @@
 
           <div class="analysis-footer-bar">
             <div class="analysis-footer-btns">
-              <button type="button" class="secondary-action-btn" id="anBackToMainBtn">← Quay lại Sổ ghi &amp; Biểu đồ</button>
-              <button type="button" class="secondary-action-btn" id="anGoToAnnualBtn">📊 Xem Tổng kết năm →</button>
+              <button type="button" class="secondary-action-btn" id="anBackToMainBtn">← Quay lại Sổ ghi</button>
+              <button type="button" class="secondary-action-btn" id="anGoToAnnualBtn">📊 Tổng kết năm →</button>
             </div>
-            <button type="button" class="btn-setup" id="anCopyTextBtn" style="width:auto;font-size:12.5px;padding:8px 14px;">📋 Sao chép bản phân tích</button>
+            <button type="button" class="btn-setup" id="anCopyTextBtn" style="width:auto;font-size:12.5px;padding:8px 14px;">📋 Sao chép số liệu</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- =====================================================================
-         MỤC 3: THỐNG KÊ TỔNG KẾT NĂM (1/1 HẰNG NĂM)
+         MỤC 3: THỐNG KÊ TỔNG KẾT NĂM (1/1 HẰNG NĂM — CHỈ BÁO CÁO TỪNG THÁNG)
          ===================================================================== -->
     <section class="view-section" id="viewAnnual">
       <div class="annual-card" id="annualSummaryCard">
@@ -1736,7 +2028,7 @@
               <h2>Thống kê tổng kết năm</h2>
               <span class="annual-badge" id="annualAutoBadge">Tổng kết 01/01 hằng năm</span>
             </div>
-            <span class="annual-sub" id="annualSubtitle">Tổng hợp số liệu cả năm theo nhãn phân loại và từng tháng</span>
+            <span class="annual-sub" id="annualSubtitle">Báo cáo thu chi 12 tháng trong năm</span>
           </div>
           <div class="annual-controls">
             <select class="annual-year-select" id="annualYearSelect" aria-label="Chọn năm thống kê"></select>
@@ -1746,49 +2038,29 @@
         <div class="annual-body">
           <div class="annual-kpis">
             <div class="akpi">
-              <div class="akpi-label">Tổng Thu cả năm</div>
+              <div class="akpi-label">Tổng Thu năm</div>
               <div class="akpi-val in" id="annualTotalIncome">+0 ₫</div>
-              <div class="akpi-sub" id="annualIncomeYoY">So với năm trước: —</div>
+              <div class="akpi-sub" id="annualIncomeYoY">vs năm trước: —</div>
             </div>
             <div class="akpi">
-              <div class="akpi-label">Tổng Chi cả năm</div>
+              <div class="akpi-label">Tổng Chi năm</div>
               <div class="akpi-val out" id="annualTotalExpense">−0 ₫</div>
-              <div class="akpi-sub" id="annualExpenseYoY">So với năm trước: —</div>
+              <div class="akpi-sub" id="annualExpenseYoY">vs năm trước: —</div>
             </div>
             <div class="akpi">
-              <div class="akpi-label">Chênh lệch ròng năm</div>
+              <div class="akpi-label">Chênh lệch năm</div>
               <div class="akpi-val" id="annualNetVal">0 ₫</div>
-              <div class="akpi-sub" id="annualSaveRate">Tỷ lệ giữ lại: —</div>
+              <div class="akpi-sub" id="annualSaveRate">Giữ lại: —</div>
             </div>
             <div class="akpi">
-              <div class="akpi-label">Trung bình Chi / tháng</div>
+              <div class="akpi-label">TB Chi / tháng</div>
               <div class="akpi-val" id="annualAvgExpense">0 ₫</div>
-              <div class="akpi-sub" id="annualPeakMonth">Tháng chi cao nhất: —</div>
+              <div class="akpi-sub" id="annualPeakMonth">Cao nhất: —</div>
             </div>
           </div>
 
           <div class="annual-section-title">
-            <span>1. Thống kê theo nhãn phân loại trong năm</span>
-            <span id="annualTagCountNote" style="font-weight:400;color:var(--muted);"></span>
-          </div>
-          <div class="monthly-table-wrap" style="margin-bottom:16px;">
-            <table class="annual-table">
-              <thead>
-                <tr>
-                  <th>Nhãn</th>
-                  <th class="num">Số lần</th>
-                  <th class="num">Tổng Chi</th>
-                  <th class="num">Tỷ trọng Chi (%)</th>
-                  <th class="num">Tổng Thu</th>
-                  <th class="num">Tỷ trọng Thu (%)</th>
-                </tr>
-              </thead>
-              <tbody id="annualCategoryBody"></tbody>
-            </table>
-          </div>
-
-          <div class="annual-section-title">
-            <span>2. Bảng tổng kết 12 tháng trong năm</span>
+            <span>Báo cáo từng tháng trong năm</span>
             <span style="font-weight:400;color:var(--muted);">Đơn vị: ₫ &amp; %</span>
           </div>
           <div class="monthly-table-wrap">
@@ -1799,8 +2071,8 @@
                   <th class="num">Tổng Thu</th>
                   <th class="num">Tổng Chi</th>
                   <th class="num">Chênh lệch</th>
-                  <th class="num">% Chi vs Tháng trước</th>
-                  <th class="num">Tỷ trọng Chi năm (%)</th>
+                  <th class="num">% Chi vs T.trước</th>
+                  <th class="num">% Chi năm</th>
                 </tr>
               </thead>
               <tbody id="annualMonthlyBody"></tbody>
@@ -1810,8 +2082,8 @@
 
           <div class="analysis-footer-bar">
             <div class="analysis-footer-btns">
-              <button type="button" class="secondary-action-btn" id="annualBackToMainBtn">← Quay lại Sổ ghi &amp; Biểu đồ</button>
-              <button type="button" class="secondary-action-btn" id="annualGoToAnalysisBtn">🧠 Xem Phân tích từng tháng →</button>
+              <button type="button" class="secondary-action-btn" id="annualBackToMainBtn">← Quay lại Sổ ghi</button>
+              <button type="button" class="secondary-action-btn" id="annualGoToAnalysisBtn">📈 Xem Báo cáo 4 tuần →</button>
             </div>
           </div>
         </div>
@@ -1922,6 +2194,9 @@
   let writeTimer = null;
 
   let activeView = 'main';
+  let weeklyOffset = 0; // 0 = tuần hiện tại, -1 = tuần trước...
+  let weeklySelectedCat = 'all';
+  let fourWeekCycleOffset = 0; // 0 = chu kỳ 4 tuần hiện tại, -1 = 4 tuần trước...
   let useCommaFormat = localStorage.getItem(COMMA_PREF_KEY) !== 'false';
   let chartMode = 'singleMonth';
   let selectedChartMonthKey = getMonthKey(Date.now());
@@ -1990,14 +2265,15 @@
   function load(){
     try{
       const raw = localStorage.getItem(STORAGE_KEY);
-      if(!raw) return { initialized:false, balance:0, transactions:[], monthlyLimit:null, customTags:[] };
+      if(!raw) return { initialized:false, balance:0, transactions:[], monthlyLimit:null, weeklyLimit:null, customTags:[] };
       const data = JSON.parse(raw);
       if(typeof data.balance !== 'number' || !Array.isArray(data.transactions)) throw 0;
       if(typeof data.monthlyLimit !== 'number') data.monthlyLimit = null;
+      if(typeof data.weeklyLimit !== 'number') data.weeklyLimit = data.monthlyLimit ? Math.round(data.monthlyLimit / 4) : null;
       if(!Array.isArray(data.customTags)) data.customTags = [];
       return data;
     }catch(e){
-      return { initialized:false, balance:0, transactions:[], monthlyLimit:null, customTags:[] };
+      return { initialized:false, balance:0, transactions:[], monthlyLimit:null, weeklyLimit:null, customTags:[] };
     }
   }
 
@@ -2017,6 +2293,7 @@
           transactions: state.transactions,
           initialized: state.initialized,
           monthlyLimit: state.monthlyLimit,
+          weeklyLimit: state.weeklyLimit,
           customTags: state.customTags || [],
           updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }).catch(err => {
@@ -2238,6 +2515,20 @@
     budgetLimitText: document.getElementById('budgetLimitText'),
     budgetRemainingText: document.getElementById('budgetRemainingText'),
     budgetAlertBanner: document.getElementById('budgetAlertBanner'),
+    weeklyRangeLabel: document.getElementById('weeklyRangeLabel'),
+    weeklyPrevBtn: document.getElementById('weeklyPrevBtn'),
+    weeklyCurrentBtn: document.getElementById('weeklyCurrentBtn'),
+    weeklyNextBtn: document.getElementById('weeklyNextBtn'),
+    weeklyTotalExpense: document.getElementById('weeklyTotalExpense'),
+    weeklyWoWText: document.getElementById('weeklyWoWText'),
+    weeklyAvgDaily: document.getElementById('weeklyAvgDaily'),
+    weeklyTxCountText: document.getElementById('weeklyTxCountText'),
+    weeklyPeakDay: document.getElementById('weeklyPeakDay'),
+    weeklyPeakAmt: document.getElementById('weeklyPeakAmt'),
+    weeklyBars: document.getElementById('weeklyBars'),
+    weeklyLookupCount: document.getElementById('weeklyLookupCount'),
+    weeklyCatChips: document.getElementById('weeklyCatChips'),
+    weeklyTxList: document.getElementById('weeklyTxList'),
     monthlyTableBody: document.getElementById('monthlyTableBody'),
     analysisMonthStatusPill: document.getElementById('analysisMonthStatusPill'),
     analysisSubtitle: document.getElementById('analysisSubtitle'),
@@ -2270,8 +2561,6 @@
     annualSaveRate: document.getElementById('annualSaveRate'),
     annualAvgExpense: document.getElementById('annualAvgExpense'),
     annualPeakMonth: document.getElementById('annualPeakMonth'),
-    annualTagCountNote: document.getElementById('annualTagCountNote'),
-    annualCategoryBody: document.getElementById('annualCategoryBody'),
     annualMonthlyBody: document.getElementById('annualMonthlyBody'),
     annualMonthlyFoot: document.getElementById('annualMonthlyFoot'),
     annualBackToMainBtn: document.getElementById('annualBackToMainBtn'),
@@ -2545,9 +2834,152 @@
     return { totalExpense, totalIncome, currentMonthKey, currentYear, currentMonthExpense: currentMonthData.expense, monthsAsc, monthsDesc, monthMap, yearsDesc };
   }
 
-  function renderBudget(monthExpense, currentMonthKey){
-    const limit = state.monthlyLimit;
-    el.budgetMonthLabel.textContent = `Đã chi ${formatMonthLabel(currentMonthKey)}`;
+  function getWeekBounds(offsetFromCurrent){
+    const now = new Date();
+    const jsDay = now.getDay();
+    const todayIdx = jsDay === 0 ? 6 : jsDay - 1;
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - todayIdx + offsetFromCurrent * 7, 0, 0, 0, 0);
+    const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6, 23, 59, 59, 999);
+    const fmtDM = d => `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`;
+    return {
+      offset: offsetFromCurrent,
+      todayIdx,
+      monday,
+      sunday,
+      startMs: monday.getTime(),
+      endMs: monday.getTime() + 7 * 24 * 60 * 60 * 1000,
+      label: `${fmtDM(monday)} – ${fmtDM(sunday)}`,
+      key: `${monday.getFullYear()}-W${String(monday.getMonth()+1).padStart(2,'0')}${String(monday.getDate()).padStart(2,'0')}`
+    };
+  }
+
+  function getWeekStats(offsetFromCurrent){
+    const bounds = getWeekBounds(offsetFromCurrent);
+    const daily = [0, 0, 0, 0, 0, 0, 0];
+    let income = 0, expense = 0, expCount = 0;
+    const txs = [];
+    state.transactions.forEach(tx => {
+      if(tx.ts >= bounds.startMs && tx.ts < bounds.endMs){
+        txs.push(tx);
+        if(tx.type === 'income') income += tx.amount;
+        else {
+          expense += tx.amount;
+          expCount += 1;
+          const idx = Math.min(6, Math.max(0, Math.floor((tx.ts - bounds.startMs) / (24 * 60 * 60 * 1000))));
+          daily[idx] += tx.amount;
+        }
+      }
+    });
+    return { ...bounds, daily, income, expense, net: income - expense, expCount, txs };
+  }
+
+  function renderWeeklySpending(){
+    const curr = getWeekStats(weeklyOffset);
+    const prev = getWeekStats(weeklyOffset - 1);
+
+    const titlePrefix = weeklyOffset === 0 ? 'Tuần này' : (weeklyOffset === -1 ? 'Tuần trước' : `Cách ${Math.abs(weeklyOffset)} tuần`);
+    el.weeklyRangeLabel.textContent = `${titlePrefix} (${curr.label})`;
+    el.weeklyNextBtn.disabled = weeklyOffset >= 0;
+
+    el.weeklyTotalExpense.textContent = `−${formatVND(curr.expense)} ₫`;
+    const wow = calcMoMChange(curr.expense, prev.expense > 0 ? prev.expense : (curr.expense > 0 ? 0 : null));
+    el.weeklyWoWText.textContent = prev.expense > 0 ? `vs tuần trước: ${wow.text}` : 'Tuần trước: 0 ₫';
+
+    const elapsedDays = weeklyOffset === 0 ? (curr.todayIdx + 1) : 7;
+    el.weeklyAvgDaily.textContent = `${formatVND(Math.round(curr.expense / elapsedDays))} ₫`;
+    el.weeklyTxCountText.textContent = `${curr.expCount} khoản chi`;
+
+    const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+    const shortLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+    let maxVal = 0, peakIdx = -1;
+    curr.daily.forEach((v, i) => { if(v > maxVal){ maxVal = v; peakIdx = i; } });
+    if(peakIdx >= 0 && maxVal > 0){
+      el.weeklyPeakDay.textContent = dayNames[peakIdx];
+      el.weeklyPeakAmt.textContent = `−${formatVND(maxVal)} ₫`;
+    } else {
+      el.weeklyPeakDay.textContent = '—';
+      el.weeklyPeakAmt.textContent = '0 ₫';
+    }
+
+    el.weeklyBars.innerHTML = '';
+    const scaleMax = Math.max(maxVal, 1);
+    curr.daily.forEach((val, idx) => {
+      const isToday = (weeklyOffset === 0 && idx === curr.todayIdx);
+      const pct = val > 0 ? Math.max(10, Math.round((val / scaleMax) * 100)) : 5;
+      const col = document.createElement('div');
+      col.className = 'weekly-bar-col' + (isToday ? ' is-today' : '');
+      col.title = `${dayNames[idx]}: −${formatVND(val)} ₫`;
+      col.innerHTML = `
+        <span class="weekly-bar-amt">${val > 0 ? formatCompactVND(val) : '—'}</span>
+        <div class="weekly-bar-track">
+          <div class="weekly-bar-fill${val > 0 ? ' has-val' : ''}${isToday ? ' is-today' : ''}" style="height:${pct}%;"></div>
+        </div>
+        <span class="weekly-bar-day">${shortLabels[idx]}</span>
+      `;
+      el.weeklyBars.appendChild(col);
+    });
+
+    // Tra cứu đã tiêu vào những mục gì trong tuần
+    const expTxs = curr.txs.filter(t => t.type === 'expense').sort((a,b) => b.ts - a.ts);
+    const catMap = new Map();
+    expTxs.forEach(tx => {
+      const key = (tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : 'Chưa gắn nhãn';
+      const item = catMap.get(key) || { name: key, amount: 0, count: 0 };
+      item.amount += tx.amount;
+      item.count += 1;
+      catMap.set(key, item);
+    });
+    const sortedCats = Array.from(catMap.values()).sort((a,b) => b.amount - a.amount);
+    if(weeklySelectedCat !== 'all' && !catMap.has(weeklySelectedCat)) weeklySelectedCat = 'all';
+
+    el.weeklyCatChips.innerHTML = '';
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.className = 'weekly-cat-chip' + (weeklySelectedCat === 'all' ? ' active' : '');
+    allBtn.innerHTML = `<span>Tất cả</span><span class="wcc-amt">${formatCompactVND(curr.expense)}</span>`;
+    allBtn.addEventListener('click', () => { weeklySelectedCat = 'all'; renderWeeklySpending(); });
+    el.weeklyCatChips.appendChild(allBtn);
+
+    sortedCats.forEach(c => {
+      const meta = getTagMeta(c.name === 'Chưa gắn nhãn' ? '' : c.name);
+      const pct = curr.expense > 0 ? (c.amount / curr.expense) * 100 : 0;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'weekly-cat-chip' + (weeklySelectedCat === c.name ? ' active' : '');
+      btn.innerHTML = `<span>${meta.icon} ${escapeHtml(c.name)}</span><span class="wcc-amt">−${formatCompactVND(c.amount)}</span><span class="wcc-pct">${formatPctValue(pct)}</span>`;
+      btn.addEventListener('click', () => { weeklySelectedCat = c.name; renderWeeklySpending(); });
+      el.weeklyCatChips.appendChild(btn);
+    });
+
+    const visibleTxs = weeklySelectedCat === 'all'
+      ? expTxs
+      : expTxs.filter(tx => ((tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : 'Chưa gắn nhãn') === weeklySelectedCat);
+
+    el.weeklyLookupCount.textContent = `${visibleTxs.length} khoản chi`;
+    el.weeklyTxList.innerHTML = '';
+    if(visibleTxs.length === 0){
+      el.weeklyTxList.innerHTML = `<li class="weekly-tx-item" style="justify-content:center;color:var(--muted);">Chưa có khoản chi nào trong tuần này.</li>`;
+    } else {
+      visibleTxs.forEach(tx => {
+        const meta = getTagMeta(tx.tag);
+        const li = document.createElement('li');
+        li.className = 'weekly-tx-item';
+        li.innerHTML = `
+          <div class="weekly-tx-left">
+            <span class="weekly-tx-name">${escapeHtml(tx.name)}</span>
+            <span class="weekly-tx-meta">${meta.icon} ${escapeHtml(meta.name)} · ${formatDate(tx.ts)}</span>
+          </div>
+          <span class="weekly-tx-amt">−${formatVND(tx.amount)} ₫</span>
+        `;
+        el.weeklyTxList.appendChild(li);
+      });
+    }
+  }
+
+  function renderBudget(){
+    const currWeek = getWeekStats(0);
+    const limit = state.weeklyLimit;
+    el.budgetMonthLabel.textContent = `Đã chi tuần này (${currWeek.label})`;
     if(limit === null || limit === undefined || isNaN(limit) || limit <= 0){
       el.budgetDisplayNoLimit.style.display = 'block';
       el.budgetDisplay.style.display = 'none';
@@ -2558,263 +2990,258 @@
     el.budgetDisplay.style.display = 'block';
     el.budgetClearBtn.style.display = 'inline-block';
 
-    el.budgetSpentValue.textContent = formatVND(monthExpense) + ' ₫';
-    const rawPct = (monthExpense / limit) * 100;
+    el.budgetSpentValue.textContent = formatVND(currWeek.expense) + ' ₫';
+    const rawPct = (currWeek.expense / limit) * 100;
     el.budgetBarFill.style.width = Math.min(100, rawPct) + '%';
     el.budgetBarFill.classList.remove('warn', 'over');
     el.budgetAlertBanner.className = 'budget-alert-banner';
 
-    if(monthExpense > limit){
+    if(currWeek.expense > limit){
       el.budgetBarFill.classList.add('over');
       el.budgetAlertBanner.classList.add('over');
-      el.budgetAlertBanner.textContent = `⚠ Bạn đã chi vượt giới hạn tháng này ${formatVND(monthExpense - limit)} ₫ (${Math.round(rawPct)}%).`;
+      el.budgetAlertBanner.textContent = `⚠ Vượt hạn mức tuần: +${formatVND(currWeek.expense - limit)} ₫ (${Math.round(rawPct)}%)`;
     } else if(rawPct >= 80){
       el.budgetBarFill.classList.add('warn');
       el.budgetAlertBanner.classList.add('warn');
-      el.budgetAlertBanner.textContent = `Lưu ý: Bạn đã dùng ${Math.round(rawPct)}% giới hạn chi tiêu tháng này.`;
+      el.budgetAlertBanner.textContent = `⚠ Đã dùng ${Math.round(rawPct)}% hạn mức tuần`;
     }
-    el.budgetLimitText.textContent = 'Giới hạn: ' + formatVND(limit) + ' ₫';
-    const remaining = limit - monthExpense;
+    el.budgetLimitText.textContent = `Hạn mức tuần: ${formatVND(limit)} ₫ (4 tuần: ${formatVND(limit * 4)} ₫)`;
+    const remaining = limit - currWeek.expense;
     el.budgetRemainingText.textContent = remaining >= 0
-      ? 'Còn lại: ' + formatVND(remaining) + ' ₫'
-      : 'Vượt: ' + formatVND(Math.abs(remaining)) + ' ₫';
+      ? `Còn lại: ${formatVND(remaining)} ₫`
+      : `Vượt: ${formatVND(Math.abs(remaining))} ₫`;
   }
 
-  function renderMonthlyTable(monthsDesc, currentMonthKey){
-    const limit = (state.monthlyLimit && state.monthlyLimit > 0) ? state.monthlyLimit : null;
+  function renderMonthlyTable(){
+    const limit = (state.weeklyLimit && state.weeklyLimit > 0) ? state.weeklyLimit : null;
     el.monthlyTableBody.innerHTML = '';
-    monthsDesc.forEach(m => {
-      const tr = document.createElement('tr');
-      if(selectedChartMonthKey === m.key && chartMode === 'singleMonth') tr.classList.add('selected-month');
-      tr.dataset.month = m.key;
 
+    // 4 tuần gần nhất (gộp thành 1 tháng)
+    const weeks = [0, -1, -2, -3].map(off => getWeekStats(off));
+    let sumIn = 0, sumOut = 0;
+
+    weeks.forEach((w, idx) => {
+      sumIn += w.income;
+      sumOut += w.expense;
+      const prevW = getWeekStats(w.offset - 1);
+      const expMoM = calcMoMChange(w.expense, prevW.expense > 0 ? prevW.expense : (w.expense > 0 ? 0 : null));
       let expPctClass = 'neutral';
-      if(m.expenseMoM.status === 'down') expPctClass = 'good';
-      else if(m.expenseMoM.status === 'up' || m.expenseMoM.status === 'new') expPctClass = 'bad';
-
-      let incPctClass = 'neutral';
-      if(m.incomeMoM.status === 'up' || m.incomeMoM.status === 'new') incPctClass = 'good';
-      else if(m.incomeMoM.status === 'down') incPctClass = 'bad';
-
-      const compareHtml = `
-        <div><span class="pct-pill ${expPctClass}">Chi: ${m.expenseMoM.text}</span></div>
-        <div style="margin-top:4px;"><span class="pct-pill ${incPctClass}">Thu: ${m.incomeMoM.text}</span></div>
-      `;
-
-      let netSubHtml = '';
-      if(m.netRatePct !== null){
-        const rSign = m.netRatePct > 0 ? '+' : (m.netRatePct < 0 ? '−' : '');
-        netSubHtml = `<span class="sub-pct-line" style="color:${m.net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">(${rSign}${formatPctValue(Math.abs(m.netRatePct))} thu)</span>`;
-      }
+      if(expMoM.status === 'down') expPctClass = 'good';
+      else if(expMoM.status === 'up' || expMoM.status === 'new') expPctClass = 'bad';
 
       let limitHtml = '<span style="color:var(--muted);font-size:12px;">—</span>';
       if(limit){
-        const ratio = (m.expense / limit) * 100;
-        if(m.expense > limit) limitHtml = `<span class="limit-pill over">Vượt ${Math.round(ratio)}%</span>`;
+        const ratio = (w.expense / limit) * 100;
+        if(w.expense > limit) limitHtml = `<span class="limit-pill over">Vượt ${Math.round(ratio)}%</span>`;
         else if(ratio >= 80) limitHtml = `<span class="limit-pill warn">${Math.round(ratio)}%</span>`;
         else limitHtml = `<span class="limit-pill ok">${Math.round(ratio)}%</span>`;
       }
 
+      const tr = document.createElement('tr');
+      if(weeklyOffset === w.offset) tr.classList.add('selected-month');
+      tr.dataset.weekOffset = String(w.offset);
       tr.innerHTML = `
-        <td><strong>${formatMonthLabel(m.key)}</strong>${m.key === currentMonthKey ? '<span class="month-tag">Hiện tại</span>' : ''}</td>
-        <td class="num val-in">+${formatVND(m.income)} ₫</td>
-        <td class="num val-out">−${formatVND(m.expense)} ₫</td>
-        <td class="num">${compareHtml}</td>
-        <td class="num val-net" style="color:${m.net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">
-          ${m.net >= 0 ? '+' : '−'}${formatVND(Math.abs(m.net))} ₫${netSubHtml}
-        </td>
+        <td><strong>Tuần ${4 - idx}</strong> <span style="color:var(--muted);font-size:11.5px;">(${w.label})</span>${w.offset === 0 ? '<span class="month-tag">Hiện tại</span>' : ''}</td>
+        <td class="num val-in">+${formatVND(w.income)} ₫</td>
+        <td class="num val-out">−${formatVND(w.expense)} ₫</td>
+        <td class="num"><span class="pct-pill ${expPctClass}">${expMoM.text}</span></td>
+        <td class="num val-net" style="color:${w.net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">${w.net >= 0 ? '+' : '−'}${formatVND(Math.abs(w.net))} ₫</td>
         <td class="num">${limitHtml}</td>
-        <td class="num"><button type="button" class="analyze-row-btn" data-open-analysis-month="${m.key}">Phân tích →</button></td>
+        <td class="num"><button type="button" class="analyze-row-btn" data-open-4w="0">Số liệu →</button></td>
       `;
       el.monthlyTableBody.appendChild(tr);
     });
+
+    const sumNet = sumIn - sumOut;
+    const sumRow = document.createElement('tr');
+    sumRow.style.background = 'rgba(233,217,171,0.34)';
+    sumRow.style.fontWeight = '700';
+    sumRow.innerHTML = `
+      <td><strong>TỔNG 4 TUẦN (= 1 THÁNG)</strong></td>
+      <td class="num val-in">+${formatVND(sumIn)} ₫</td>
+      <td class="num val-out">−${formatVND(sumOut)} ₫</td>
+      <td class="num" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);">28 ngày</td>
+      <td class="num val-net" style="color:${sumNet >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">${sumNet >= 0 ? '+' : '−'}${formatVND(Math.abs(sumNet))} ₫</td>
+      <td class="num" style="font-family:'IBM Plex Mono',monospace;font-size:11px;">${limit ? formatPctValue((sumOut / (limit * 4)) * 100) : '—'}</td>
+      <td class="num"><button type="button" class="analyze-row-btn" data-open-4w="0">Báo cáo →</button></td>
+    `;
+    el.monthlyTableBody.appendChild(sumRow);
   }
 
-  function renderEndOfMonthAnalysis(analytics){
-    const monthsDesc = analytics.monthsDesc;
-    const monthsAsc = analytics.monthsAsc;
-    const currentMonthKey = analytics.currentMonthKey;
+  function renderEndOfMonthAnalysis(){
+    // Báo cáo số liệu theo chu kỳ 4 tuần (= 1 tháng), nhiều số ít chữ
+    const baseOffset = fourWeekCycleOffset * 4;
+    const weeks = [-3, -2, -1, 0].map(i => getWeekStats(baseOffset + i));
+    const prevWeeks = [-7, -6, -5, -4].map(i => getWeekStats(baseOffset + i));
 
-    const completedMonthsDesc = monthsDesc.filter(m => m.key < currentMonthKey);
-    if(!selectedAnalysisMonthKey || !analytics.monthMap.has(selectedAnalysisMonthKey)){
-      selectedAnalysisMonthKey = completedMonthsDesc.length > 0 ? completedMonthsDesc[0].key : currentMonthKey;
-    }
+    const totalIn = weeks.reduce((s, w) => s + w.income, 0);
+    const totalOut = weeks.reduce((s, w) => s + w.expense, 0);
+    const prevIn = prevWeeks.reduce((s, w) => s + w.income, 0);
+    const prevOut = prevWeeks.reduce((s, w) => s + w.expense, 0);
+    const net = totalIn - totalOut;
+    const saveRate = totalIn > 0 ? (net / totalIn) * 100 : null;
 
-    const badgeText = completedMonthsDesc.length > 0 ? `T${completedMonthsDesc[0].key.split('-')[1]}` : 'Hiện tại';
-    el.tabAnalysisBadge.textContent = badgeText;
-    if(el.tipMonthAnalysis) el.tipMonthAnalysis.textContent = `Phân tích tháng · ${badgeText}`;
+    const cycleRange = `${weeks[0].label.split(' – ')[0]} – ${weeks[3].label.split(' – ')[1]}`;
+    const cycleTitle = fourWeekCycleOffset === 0 ? `Chu kỳ 4 tuần hiện tại (${cycleRange})` : `Chu kỳ 4 tuần #${Math.abs(fourWeekCycleOffset)} trước (${cycleRange})`;
 
-    const now = new Date();
-    const prevMonthKey = getPreviousMonthKey(currentMonthKey);
-    const prevMonthData = analytics.monthMap.get(prevMonthKey);
-    const dismissedMonth = localStorage.getItem(EOM_DISMISS_KEY);
-    if(now.getDate() <= 7 && prevMonthData && prevMonthData.count > 0 && dismissedMonth !== prevMonthKey){
+    el.tabAnalysisBadge.textContent = '4T';
+    if(el.tipMonthAnalysis) el.tipMonthAnalysis.textContent = 'Báo cáo 4 tuần (= 1 tháng)';
+
+    // Banner thông báo hằng tuần (hiện vào Thứ 2/Thứ 3 nếu tuần trước có giao dịch)
+    const lastWeek = getWeekStats(-1);
+    const dismissedWeekKey = localStorage.getItem(EOM_DISMISS_KEY);
+    const todayDay = new Date().getDay();
+    if((todayDay === 1 || todayDay === 2) && lastWeek.txs.length > 0 && dismissedWeekKey !== lastWeek.key){
       el.eomBanner.classList.add('show');
-      el.eomBannerTitle.textContent = `📑 Đã kết thúc ${formatMonthLabel(prevMonthKey)}`;
-      el.eomBannerSub.textContent = `Tổng chi ${formatVND(prevMonthData.expense)} ₫ · Tổng thu ${formatVND(prevMonthData.income)} ₫ — Bấm để xem bản phân tích tháng vừa qua.`;
+      el.eomBannerTitle.textContent = `📑 Tuần vừa qua (${lastWeek.label})`;
+      el.eomBannerSub.textContent = `Chi: −${formatVND(lastWeek.expense)} ₫ · Thu: +${formatVND(lastWeek.income)} ₫ · 4 tuần: −${formatVND(totalOut)} ₫`;
     } else {
       el.eomBanner.classList.remove('show');
     }
 
     el.analysisMonthSelect.innerHTML = '';
-    monthsDesc.forEach(m => {
+    for(let c = 0; c >= -5; c--){
+      const wStart = getWeekBounds(c * 4 - 3);
+      const wEnd = getWeekBounds(c * 4);
       const opt = document.createElement('option');
-      opt.value = m.key;
-      opt.textContent = formatMonthLabel(m.key) + (m.key === currentMonthKey ? ' (Đang diễn ra)' : ' (Đã kết thúc)');
+      opt.value = String(c);
+      opt.textContent = (c === 0 ? '4 tuần này' : `4 tuần trước (${Math.abs(c)})`) + ` · ${wStart.label.split(' – ')[0]}–${wEnd.label.split(' – ')[1]}`;
       el.analysisMonthSelect.appendChild(opt);
-    });
-    el.analysisMonthSelect.value = selectedAnalysisMonthKey;
-
-    const ascIdx = monthsAsc.findIndex(m => m.key === selectedAnalysisMonthKey);
-    el.analysisPrevMonthBtn.disabled = ascIdx <= 0;
-    el.analysisNextMonthBtn.disabled = ascIdx === -1 || ascIdx >= monthsAsc.length - 1;
-
-    const mData = analytics.monthMap.get(selectedAnalysisMonthKey) || {
-      key: selectedAnalysisMonthKey, income: 0, expense: 0, count: 0,
-      expenseMoM: { status:'first', text:'Kỳ đầu', pct:null },
-      incomeMoM: { status:'first', text:'Kỳ đầu', pct:null },
-      net: 0, netRatePct: null
-    };
-    const prevMData = ascIdx > 0 ? monthsAsc[ascIdx - 1] : null;
-    const isOngoing = (selectedAnalysisMonthKey === currentMonthKey);
-    const monthLabel = formatMonthLabel(selectedAnalysisMonthKey);
-
-    if(isOngoing){
-      el.analysisMonthStatusPill.className = 'month-status-pill ongoing';
-      el.analysisMonthStatusPill.textContent = `⏳ Đang diễn ra (đến ${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')})`;
-      el.analysisSubtitle.textContent = `Tổng hợp tạm tính & dự báo nhịp độ chi tiêu của ${monthLabel}`;
-    } else {
-      el.analysisMonthStatusPill.className = 'month-status-pill closed';
-      el.analysisMonthStatusPill.textContent = '✓ Đã kết thúc tháng';
-      el.analysisSubtitle.textContent = `Bản phân tích tổng kết trọn vẹn sau khi khép lại ${monthLabel}`;
     }
+    el.analysisMonthSelect.value = String(fourWeekCycleOffset);
+    el.analysisPrevMonthBtn.disabled = fourWeekCycleOffset <= -5;
+    el.analysisNextMonthBtn.disabled = fourWeekCycleOffset >= 0;
 
-    const monthTxs = state.transactions.filter(tx => getMonthKey(tx.ts) === selectedAnalysisMonthKey);
-    const expenseTxs = monthTxs.filter(tx => tx.type === 'expense');
-    const incomeTxs = monthTxs.filter(tx => tx.type === 'income');
-    const prevMonthTxs = prevMData ? state.transactions.filter(tx => getMonthKey(tx.ts) === prevMData.key) : [];
+    el.analysisMonthStatusPill.className = 'month-status-pill ' + (fourWeekCycleOffset === 0 ? 'ongoing' : 'closed');
+    el.analysisMonthStatusPill.textContent = fourWeekCycleOffset === 0 ? '⏳ Chu kỳ 4 tuần hiện tại' : '✓ Đã chốt 4 tuần';
+    el.analysisSubtitle.textContent = cycleTitle;
 
-    const tagExpMap = new Map();
-    expenseTxs.forEach(tx => {
-      const tName = (tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : 'Chưa gắn nhãn';
-      if(!tagExpMap.has(tName)) tagExpMap.set(tName, { name: tName, amount: 0, count: 0 });
-      const b = tagExpMap.get(tName);
-      b.amount += tx.amount;
-      b.count += 1;
-    });
-    const sortedExpTags = Array.from(tagExpMap.values()).sort((a,b) => b.amount - a.amount);
+    const incMoM = calcMoMChange(totalIn, prevIn > 0 ? prevIn : null);
+    const expMoM = calcMoMChange(totalOut, prevOut > 0 ? prevOut : null);
 
-    const prevTagExpMap = new Map();
-    prevMonthTxs.filter(tx => tx.type === 'expense').forEach(tx => {
-      const tName = (tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : 'Chưa gắn nhãn';
-      prevTagExpMap.set(tName, (prevTagExpMap.get(tName) || 0) + tx.amount);
-    });
-
-    el.anKpiIncome.textContent = `+${formatVND(mData.income)} ₫`;
-    el.anKpiIncomeMoM.textContent = `So với tháng trước: ${mData.incomeMoM.text}`;
-    el.anKpiExpense.textContent = `−${formatVND(mData.expense)} ₫`;
-    el.anKpiExpenseMoM.textContent = `So với tháng trước: ${mData.expenseMoM.text}`;
-
-    const net = mData.net;
+    el.anKpiIncome.textContent = `+${formatVND(totalIn)} ₫`;
+    el.anKpiIncomeMoM.textContent = `vs 4 tuần trước: ${incMoM.text}`;
+    el.anKpiExpense.textContent = `−${formatVND(totalOut)} ₫`;
+    el.anKpiExpenseMoM.textContent = `vs 4 tuần trước: ${expMoM.text}`;
     el.anKpiNet.textContent = `${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫`;
     el.anKpiNet.style.color = net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)';
-    if(mData.netRatePct !== null){
-      const sSign = mData.netRatePct > 0 ? '+' : (mData.netRatePct < 0 ? '−' : '');
-      el.anKpiSaveRate.textContent = `Tỷ lệ giữ lại: ${sSign}${formatPctValue(Math.abs(mData.netRatePct))}`;
+    el.anKpiSaveRate.textContent = saveRate !== null ? `Giữ lại: ${saveRate >= 0 ? '+' : '−'}${formatPctValue(Math.abs(saveRate))}` : 'Giữ lại: —';
+
+    const allCycleTxs = weeks.flatMap(w => w.txs);
+    const expTxs = allCycleTxs.filter(t => t.type === 'expense');
+    const tagMap = new Map();
+    expTxs.forEach(tx => {
+      const name = (tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : 'Chưa gắn nhãn';
+      const b = tagMap.get(name) || { name, amount: 0, count: 0 };
+      b.amount += tx.amount;
+      b.count += 1;
+      tagMap.set(name, b);
+    });
+    const sortedTags = Array.from(tagMap.values()).sort((a,b) => b.amount - a.amount);
+
+    if(sortedTags.length > 0 && totalOut > 0){
+      const top = sortedTags[0];
+      const meta = getTagMeta(top.name === 'Chưa gắn nhãn' ? '' : top.name);
+      el.anKpiTopTag.textContent = `${meta.icon} ${top.name}`;
+      el.anKpiTopTagShare.textContent = `−${formatVND(top.amount)} ₫ (${formatPctValue((top.amount / totalOut) * 100)})`;
     } else {
-      el.anKpiSaveRate.textContent = 'Tỷ lệ giữ lại: —';
+      el.anKpiTopTag.textContent = '—';
+      el.anKpiTopTagShare.textContent = '0%';
     }
 
-    if(sortedExpTags.length > 0 && mData.expense > 0){
-      const topT = sortedExpTags[0];
-      const topMeta = getTagMeta(topT.name === 'Chưa gắn nhãn' ? '' : topT.name);
-      const topPct = (topT.amount / mData.expense) * 100;
-      el.anKpiTopTag.textContent = `${topMeta.icon} ${topT.name}`;
-      el.anKpiTopTagShare.textContent = `${formatVND(topT.amount)} ₫ (${formatPctValue(topPct)})`;
-    } else {
-      el.anKpiTopTag.textContent = 'Chưa có khoản chi';
-      el.anKpiTopTagShare.textContent = 'Chiếm tỷ trọng: 0%';
-    }
+    const avgPerWeek = Math.round(totalOut / 4);
+    const avgPerDay = Math.round(totalOut / 28);
+    const limit4W = (state.weeklyLimit && state.weeklyLimit > 0) ? state.weeklyLimit * 4 : null;
 
-    if(monthTxs.length === 0){
-      el.anVerdictBox.className = 'verdict-box neutral';
-      el.anVerdictCategory.textContent = `Trạng thái ${monthLabel}`;
-      el.anVerdictHeadline.textContent = `Chưa ghi nhận giao dịch nào trong ${monthLabel}`;
-      el.anNarrativeContainer.innerHTML = `
-        <div class="narrative-block">
-          <div class="narrative-block-title">📝 Ghi chú dữ liệu</div>
-          <p class="narrative-prose">Trong <strong>${monthLabel}</strong> hiện chưa có khoản thu hay khoản chi nào được lưu.</p>
-        </div>`;
-      lastGeneratedAnalysisPlainText = `PHÂN TÍCH ${monthLabel.toUpperCase()}\nChưa có giao dịch nào được ghi nhận.`;
-      return;
-    }
+    let vClass = 'neutral';
+    if(net > 0) vClass = 'excellent';
+    else if(net < 0) vClass = 'warning';
+    el.anVerdictBox.className = 'verdict-box ' + vClass;
+    el.anVerdictCategory.textContent = 'Chỉ số nhanh (4 tuần = 28 ngày)';
+    el.anVerdictHeadline.textContent = `TB ${formatVND(avgPerWeek)} ₫/tuần · ${formatVND(avgPerDay)} ₫/ngày · ${expTxs.length} lần chi` + (limit4W ? ` · Dùng ${formatPctValue((totalOut / limit4W) * 100)} hạn mức` : '');
 
-    let verdictClass = 'neutral';
-    let verdictTitle = '';
-    if(mData.income > 0 && net > 0){
-      const saveRate = (net / mData.income) * 100;
-      if(saveRate >= 30){ verdictClass = 'excellent'; verdictTitle = `Rất tích cực — Giữ lại được ${formatPctValue(saveRate)} tổng thu nhập`; }
-      else if(saveRate >= 10){ verdictClass = 'balanced'; verdictTitle = `Cân đối ổn định — Thặng dư ${formatVND(net)} ₫ (${formatPctValue(saveRate)} thu nhập)`; }
-      else { verdictClass = 'balanced'; verdictTitle = `Thu vừa đủ chi — Tích lũy mỏng (${formatPctValue(saveRate)} thu nhập)`; }
-    } else if(mData.income > 0 && net < 0){
-      verdictClass = 'warning'; verdictTitle = `Cảnh báo thâm hụt — Chi vượt Thu ${formatVND(Math.abs(net))} ₫`;
-    } else if(mData.income === 0 && mData.expense > 0){
-      verdictClass = 'warning'; verdictTitle = `Tháng chỉ phát sinh chi tiêu (${formatVND(mData.expense)} ₫), chưa ghi nhận nguồn thu`;
-    } else {
-      verdictClass = 'excellent'; verdictTitle = `Tháng chỉ phát sinh nguồn thu (+${formatVND(mData.income)} ₫), không có khoản chi`;
-    }
+    // Bảng 1: Chi tiết từng tuần trong chu kỳ 4 tuần
+    const weekRowsHtml = weeks.map((w, i) => `
+      <tr>
+        <td><strong>Tuần ${i + 1}</strong> (${w.label})</td>
+        <td class="num val-in">+${formatVND(w.income)} ₫</td>
+        <td class="num val-out">−${formatVND(w.expense)} ₫</td>
+        <td class="num val-net" style="color:${w.net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">${w.net >= 0 ? '+' : '−'}${formatVND(Math.abs(w.net))} ₫</td>
+        <td class="num" style="font-family:'IBM Plex Mono',monospace;">${totalOut > 0 ? formatPctValue((w.expense / totalOut) * 100) : '0%'}</td>
+      </tr>
+    `).join('');
 
-    el.anVerdictBox.className = 'verdict-box ' + verdictClass;
-    el.anVerdictCategory.textContent = isOngoing ? `Đánh giá tạm tính ${monthLabel}` : `Tổng kết xếp loại ${monthLabel}`;
-    el.anVerdictHeadline.textContent = verdictTitle;
+    // Bảng 2: Cơ cấu chi theo nhãn
+    const catRowsHtml = sortedTags.length === 0
+      ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px;">0 khoản chi</td></tr>`
+      : sortedTags.map(c => {
+          const meta = getTagMeta(c.name === 'Chưa gắn nhãn' ? '' : c.name);
+          const pct = totalOut > 0 ? (c.amount / totalOut) * 100 : 0;
+          return `
+            <tr>
+              <td><span class="tx-tag-badge" style="background:${meta.bg};border-color:${meta.border};color:${meta.color};cursor:default;">${meta.icon} ${escapeHtml(c.name)}</span></td>
+              <td class="num" style="font-family:'IBM Plex Mono',monospace;">${c.count}</td>
+              <td class="num val-out">−${formatVND(c.amount)} ₫</td>
+              <td class="num" style="font-family:'IBM Plex Mono',monospace;"><span class="cat-bar-bg"><span class="cat-bar-fill" style="width:${Math.min(100, pct)}%;background:var(--stamp-red);"></span></span>${formatPctValue(pct)}</td>
+            </tr>
+          `;
+        }).join('');
 
-    const [yStr, mStr] = selectedAnalysisMonthKey.split('-');
-    const daysInMonth = new Date(parseInt(yStr, 10), parseInt(mStr, 10), 0).getDate();
-    const elapsedDays = isOngoing ? Math.max(1, now.getDate()) : daysInMonth;
-    const avgDailyExpense = Math.round(mData.expense / elapsedDays);
-    const avgPerExpenseTx = expenseTxs.length > 0 ? Math.round(mData.expense / expenseTxs.length) : 0;
-
-    let overviewText = (isOngoing
-      ? `Tính đến ngày <strong>${String(now.getDate()).padStart(2,'0')}/${mStr}/${yStr}</strong> (qua <strong>${elapsedDays}/${daysInMonth} ngày</strong> của <strong>${monthLabel}</strong>), `
-      : `Khép lại <strong>${monthLabel}</strong> (trọn vẹn <strong>${daysInMonth} ngày</strong>), `)
-      + `bạn ghi nhận tổng cộng <strong>${monthTxs.length} giao dịch</strong> gồm <strong>${incomeTxs.length} khoản thu</strong> (<strong>+${formatVND(mData.income)} ₫</strong>) và <strong>${expenseTxs.length} khoản chi</strong> (<strong>−${formatVND(mData.expense)} ₫</strong>). `;
-
-    if(net > 0) overviewText += `Thặng dư ròng đạt <strong>+${formatVND(net)} ₫</strong>. `;
-    else if(net < 0) overviewText += `Tổng chi vượt nguồn thu <strong>${formatVND(Math.abs(net))} ₫</strong>. `;
-    if(expenseTxs.length > 0){
-      overviewText += `Trung bình mỗi ngày chi <strong>${formatVND(avgDailyExpense)} ₫/ngày</strong> (bình quân <strong>${formatVND(avgPerExpenseTx)} ₫/lần chi</strong>).`;
-    }
-
-    let momText = !prevMData
-      ? `<strong>${monthLabel}</strong> là kỳ dữ liệu đầu tiên trên sổ quỹ.`
-      : `So với <strong>${formatMonthLabel(prevMData.key)}</strong>, tổng chi biến động <strong>${mData.expenseMoM.text}</strong> và nguồn thu biến động <strong>${mData.incomeMoM.text}</strong>.`;
-
-    let categoryText = sortedExpTags.length === 0
-      ? `Trong <strong>${monthLabel}</strong> không phát sinh khoản chi tiêu nào.`
-      : `Chi tiêu tập trung lớn nhất vào nhãn <strong>${escapeHtml(sortedExpTags[0].name)}</strong> với <strong>${formatVND(sortedExpTags[0].amount)} ₫</strong> (${formatPctValue((sortedExpTags[0].amount / mData.expense) * 100)}).`;
-
-    const tips = [];
-    const limit = (state.monthlyLimit && state.monthlyLimit > 0) ? state.monthlyLimit : null;
-    if(limit){
-      if(mData.expense <= limit) tips.push(`<strong>Tuân thủ tốt hạn mức:</strong> Dùng <strong>${formatPctValue((mData.expense / limit) * 100)}</strong> giới hạn (${formatVND(mData.expense)} ₫ / ${formatVND(limit)} ₫).`);
-      else tips.push(`<strong>Vượt giới hạn chi tiêu:</strong> Đã vượt mức trần <strong>${formatVND(mData.expense - limit)} ₫</strong>.`);
-    } else if(mData.expense > 0){
-      const suggestedCap = Math.max(100000, Math.round((mData.expense * 0.9) / 100000) * 100000);
-      tips.push(`<strong>Gợi ý đặt giới hạn:</strong> Nên đặt trần khoảng <strong>${formatVND(suggestedCap)} ₫/tháng</strong>.`);
-    }
-    if(net > 0){
-      const suggestedSave = Math.round((net * 0.5) / 50000) * 50000;
-      if(suggestedSave >= 50000) tips.push(`<strong>Phát huy thặng dư:</strong> Trích <strong>${formatVND(suggestedSave)} ₫</strong> sang quỹ dự phòng.`);
-    }
+    // Bảng 3: Top 3 khoản chi lớn nhất
+    const top3 = expTxs.slice().sort((a,b) => b.amount - a.amount).slice(0, 3);
+    const top3Html = top3.length === 0
+      ? `<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:12px;">0 khoản chi</td></tr>`
+      : top3.map((tx, i) => `
+          <tr>
+            <td style="font-family:'IBM Plex Mono',monospace;font-weight:700;">#${i + 1}</td>
+            <td><strong>${escapeHtml(tx.name)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(tx.tag || 'Khác')})</span></td>
+            <td class="num val-out">−${formatVND(tx.amount)} ₫</td>
+            <td class="num" style="font-family:'IBM Plex Mono',monospace;">${totalOut > 0 ? formatPctValue((tx.amount / totalOut) * 100) : '0%'}</td>
+          </tr>
+        `).join('');
 
     el.anNarrativeContainer.innerHTML = `
-      <div class="narrative-block income-accent"><div class="narrative-block-title">1. Tổng quan Thu – Chi</div><p class="narrative-prose">${overviewText}</p></div>
-      <div class="narrative-block"><div class="narrative-block-title">2. Biến động so với tháng trước (%)</div><p class="narrative-prose">${momText}</p></div>
-      <div class="narrative-block expense-accent"><div class="narrative-block-title">3. Cơ cấu chi tiêu theo nhãn</div><p class="narrative-prose">${categoryText}</p></div>
-      ${tips.length ? `<div class="narrative-block advice-accent"><div class="narrative-block-title">4. Nhận xét &amp; Gợi ý</div><ul class="narrative-list">${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
+      <div class="metric-table-card">
+        <div class="metric-table-title">1. Tổng hợp 4 tuần = 1 tháng</div>
+        <div class="monthly-table-wrap">
+          <table class="annual-table">
+            <thead><tr><th>Tuần</th><th class="num">Thu</th><th class="num">Chi</th><th class="num">Chênh lệch</th><th class="num">% Chi</th></tr></thead>
+            <tbody>${weekRowsHtml}</tbody>
+            <tfoot><tr><td>TỔNG 4 TUẦN</td><td class="num val-in">+${formatVND(totalIn)} ₫</td><td class="num val-out">−${formatVND(totalOut)} ₫</td><td class="num val-net" style="color:${net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫</td><td class="num">100%</td></tr></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="metric-table-card">
+        <div class="metric-table-title">2. Số liệu theo mục chi (${sortedTags.length} mục)</div>
+        <div class="monthly-table-wrap">
+          <table class="annual-table">
+            <thead><tr><th>Mục chi</th><th class="num">Lần</th><th class="num">Tổng chi</th><th class="num">Tỷ trọng</th></tr></thead>
+            <tbody>${catRowsHtml}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="metric-table-card">
+        <div class="metric-table-title">3. Top 3 khoản chi lớn nhất</div>
+        <div class="monthly-table-wrap">
+          <table class="annual-table">
+            <thead><tr><th>#</th><th>Khoản chi</th><th class="num">Số tiền</th><th class="num">% Chi</th></tr></thead>
+            <tbody>${top3Html}</tbody>
+          </table>
+        </div>
+      </div>
     `;
 
-    lastGeneratedAnalysisPlainText = `📊 PHÂN TÍCH ${monthLabel.toUpperCase()} (${verdictTitle})\n• Tổng Thu: +${formatVND(mData.income)} ₫\n• Tổng Chi: −${formatVND(mData.expense)} ₫\n• Chênh lệch: ${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫`;
+    lastGeneratedAnalysisPlainText = [
+      `📊 BÁO CÁO 4 TUẦN (${cycleRange})`,
+      `• Thu: +${formatVND(totalIn)} ₫ (${incMoM.text})`,
+      `• Chi: −${formatVND(totalOut)} ₫ (${expMoM.text})`,
+      `• Chênh lệch: ${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫`,
+      `• TB: ${formatVND(avgPerWeek)} ₫/tuần · ${formatVND(avgPerDay)} ₫/ngày`,
+      ...weeks.map((w, i) => `  T${i + 1} (${w.label}): Chi −${formatVND(w.expense)} ₫ | Thu +${formatVND(w.income)} ₫`),
+      ...sortedTags.slice(0, 5).map(c => `  • ${c.name}: −${formatVND(c.amount)} ₫ (${totalOut > 0 ? formatPctValue((c.amount / totalOut) * 100) : '0%'})`)
+    ].join('\n');
   }
 
   function renderAnnualSummary(analytics){
@@ -2846,13 +3273,12 @@
 
     const year = selectedAnnualYear;
     const prevYear = year - 1;
-    el.annualSubtitle.textContent = `Bảng thống kê chi tiết năm ${year} theo nhãn phân loại và 12 tháng`;
+    el.annualSubtitle.textContent = `Báo cáo thu chi 12 tháng năm ${year}`;
 
     let yearIncome = 0, yearExpense = 0, prevYearIncome = 0, prevYearExpense = 0, hasPrevYearData = false;
     const monthlyBuckets = Array.from({ length: 12 }, (_, i) => ({
       monthNum: i + 1, key: `${year}-${String(i + 1).padStart(2, '0')}`, income: 0, expense: 0, count: 0
     }));
-    const catMap = new Map();
 
     state.transactions.forEach(tx => {
       const d = new Date(tx.ts);
@@ -2867,12 +3293,6 @@
         monthlyBuckets[mIdx].count += 1;
         if(tx.type === 'income'){ yearIncome += tx.amount; monthlyBuckets[mIdx].income += tx.amount; }
         else { yearExpense += tx.amount; monthlyBuckets[mIdx].expense += tx.amount; }
-        const tagKey = (tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : '';
-        if(!catMap.has(tagKey)) catMap.set(tagKey, { tagKey, income: 0, expense: 0, count: 0 });
-        const c = catMap.get(tagKey);
-        c.count += 1;
-        if(tx.type === 'income') c.income += tx.amount;
-        else c.expense += tx.amount;
       }
     });
 
@@ -2880,45 +3300,22 @@
     el.annualTotalExpense.textContent = `−${formatVND(yearExpense)} ₫`;
     const incYoY = calcMoMChange(yearIncome, hasPrevYearData ? prevYearIncome : null);
     const expYoY = calcMoMChange(yearExpense, hasPrevYearData ? prevYearExpense : null);
-    el.annualIncomeYoY.textContent = hasPrevYearData ? `So với ${prevYear}: ${incYoY.text}` : `Chưa có dữ liệu ${prevYear}`;
-    el.annualExpenseYoY.textContent = hasPrevYearData ? `So với ${prevYear}: ${expYoY.text}` : `Chưa có dữ liệu ${prevYear}`;
+    el.annualIncomeYoY.textContent = hasPrevYearData ? `vs ${prevYear}: ${incYoY.text}` : `Chưa có ${prevYear}`;
+    el.annualExpenseYoY.textContent = hasPrevYearData ? `vs ${prevYear}: ${expYoY.text}` : `Chưa có ${prevYear}`;
 
     const yearNet = yearIncome - yearExpense;
     el.annualNetVal.textContent = `${yearNet >= 0 ? '+' : '−'}${formatVND(Math.abs(yearNet))} ₫`;
     el.annualNetVal.style.color = yearNet >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)';
     el.annualSaveRate.textContent = yearIncome > 0
-      ? `Cân đối: ${yearNet >= 0 ? '+' : '−'}${formatPctValue(Math.abs((yearNet / yearIncome) * 100))} tổng thu`
-      : 'Tỷ lệ giữ lại: —';
+      ? `Giữ lại: ${yearNet >= 0 ? '+' : '−'}${formatPctValue(Math.abs((yearNet / yearIncome) * 100))}`
+      : 'Giữ lại: —';
 
     const activeMonths = monthlyBuckets.filter(b => b.count > 0 || b.expense > 0 || b.income > 0);
     el.annualAvgExpense.textContent = `${formatVND(Math.round(yearExpense / Math.max(1, activeMonths.length)))} ₫`;
     const sortedByExp = monthlyBuckets.slice().sort((a,b) => b.expense - a.expense);
     el.annualPeakMonth.textContent = (sortedByExp[0] && sortedByExp[0].expense > 0)
-      ? `Cao nhất: Tháng ${String(sortedByExp[0].monthNum).padStart(2,'0')} (${formatCompactVND(sortedByExp[0].expense)})`
-      : 'Tháng chi cao nhất: —';
-
-    const catList = Array.from(catMap.values()).sort((a,b) => (b.expense - a.expense) || (b.income - a.income));
-    el.annualTagCountNote.textContent = `${catList.length} nhóm nhãn`;
-    el.annualCategoryBody.innerHTML = '';
-    if(catList.length === 0){
-      el.annualCategoryBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">Chưa có giao dịch phát sinh trong năm ${year}.</td></tr>`;
-    } else {
-      catList.forEach(item => {
-        const meta = getTagMeta(item.tagKey);
-        const expShare = yearExpense > 0 ? (item.expense / yearExpense) * 100 : 0;
-        const incShare = yearIncome > 0 ? (item.income / yearIncome) * 100 : 0;
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td><span class="tx-tag-badge ${meta.isUnassigned ? 'unassigned' : ''}" style="background:${meta.bg};border-color:${meta.border};color:${meta.color};cursor:default;"><span>${meta.icon}</span><span>${escapeHtml(meta.name)}</span></span></td>
-          <td class="num" style="font-family:'IBM Plex Mono',monospace;">${item.count}</td>
-          <td class="num val-out">${item.expense > 0 ? '−' + formatVND(item.expense) + ' ₫' : '0 ₫'}</td>
-          <td class="num" style="font-family:'IBM Plex Mono',monospace;"><span class="cat-bar-bg"><span class="cat-bar-fill" style="width:${Math.min(100, expShare)}%;background:var(--stamp-red);"></span></span>${formatPctValue(expShare)}</td>
-          <td class="num val-in">${item.income > 0 ? '+' + formatVND(item.income) + ' ₫' : '0 ₫'}</td>
-          <td class="num" style="font-family:'IBM Plex Mono',monospace;"><span class="cat-bar-bg"><span class="cat-bar-fill" style="width:${Math.min(100, incShare)}%;background:var(--stamp-green);"></span></span>${formatPctValue(incShare)}</td>
-        `;
-        el.annualCategoryBody.appendChild(tr);
-      });
-    }
+      ? `T${String(sortedByExp[0].monthNum).padStart(2,'0')}: ${formatCompactVND(sortedByExp[0].expense)}`
+      : 'Cao nhất: —';
 
     el.annualMonthlyBody.innerHTML = '';
     monthlyBuckets.forEach((b, idx) => {
@@ -3223,6 +3620,7 @@
     el.totalIncomeValue.textContent = formatVND(analytics.totalIncome);
 
     renderBudget(analytics.currentMonthExpense, analytics.currentMonthKey);
+    renderWeeklySpending();
     syncMonthSelectors(analytics.monthsDesc, analytics.monthsAsc, analytics.currentMonthKey);
     syncLedgerTagFilter();
     updateChartHeaderAndSummary(analytics);
@@ -3320,11 +3718,11 @@
     if(type === 'expense' && amount > state.balance){
       if(!confirm('Số tiền chi vượt quá số dư hiện có (' + formatVND(state.balance) + ' ₫). Vẫn ghi nhận khoản chi này?')) return;
     }
-    if(type === 'expense' && state.monthlyLimit && state.monthlyLimit > 0){
-      const analytics = computeAnalytics();
-      const projected = analytics.currentMonthExpense + amount;
-      if(projected > state.monthlyLimit && analytics.currentMonthExpense <= state.monthlyLimit){
-        if(!confirm(`Khoản chi này sẽ làm tổng chi tháng này (${formatVND(projected)} ₫) vượt giới hạn (${formatVND(state.monthlyLimit)} ₫). Bạn vẫn muốn ghi?`)) return;
+    if(type === 'expense' && state.weeklyLimit && state.weeklyLimit > 0){
+      const currW = getWeekStats(0);
+      const projected = currW.expense + amount;
+      if(projected > state.weeklyLimit && currW.expense <= state.weeklyLimit){
+        if(!confirm(`Chi tuần này sẽ thành ${formatVND(projected)} ₫, vượt hạn mức tuần (${formatVND(state.weeklyLimit)} ₫). Vẫn ghi?`)) return;
       }
     }
 
@@ -3342,12 +3740,16 @@
   function setBudgetLimit(){
     const val = parseRawDigits(el.budgetLimitInput.value);
     if(isNaN(val) || val <= 0){ showToast('Vui lòng nhập mức giới hạn lớn hơn 0'); return; }
-    state.monthlyLimit = val; persist(); render();
+    state.weeklyLimit = val;
+    state.monthlyLimit = val * 4; // 4 tuần = 1 tháng (đồng bộ luôn cho Widget iPhone)
+    persist(); render();
     el.budgetLimitInput.value = ''; el.budgetSetForm.style.display = 'none';
-    showToast('Đã lưu giới hạn chi tiêu hàng tháng');
+    showToast(`Đã lưu giới hạn tuần: ${formatVND(val)} ₫`);
   }
   function clearBudgetLimit(){
-    state.monthlyLimit = null; persist(); render();
+    state.weeklyLimit = null;
+    state.monthlyLimit = null;
+    persist(); render();
     el.budgetSetForm.style.display = 'none';
     showToast('Đã xóa giới hạn chi tiêu');
   }
@@ -3405,6 +3807,9 @@
           balance: typeof data.balance === 'number' ? data.balance : 0,
           transactions: Array.isArray(data.transactions) ? data.transactions : [],
           monthlyLimit: typeof data.monthlyLimit === 'number' ? data.monthlyLimit : null,
+          weeklyLimit: typeof data.weeklyLimit === 'number'
+            ? data.weeklyLimit
+            : (typeof data.monthlyLimit === 'number' ? Math.round(data.monthlyLimit / 4) : null),
           customTags: Array.isArray(data.customTags) ? data.customTags : []
         };
         save(); renderTagPickers(); render();
@@ -3496,26 +3901,24 @@
   el.quickToAnalysisBtn.addEventListener('click', () => switchView('monthAnalysis'));
   el.scrollToAnnualBtn.addEventListener('click', () => switchView('annual'));
   el.nyJumpBtn.addEventListener('click', () => switchView('annual'));
-  el.eomJumpBtn.addEventListener('click', () => { selectedAnalysisMonthKey = getPreviousMonthKey(getMonthKey(Date.now())); render(); switchView('monthAnalysis'); });
-  el.eomDismissBtn.addEventListener('click', () => { localStorage.setItem(EOM_DISMISS_KEY, getPreviousMonthKey(getMonthKey(Date.now()))); el.eomBanner.classList.remove('show'); });
+  el.eomJumpBtn.addEventListener('click', () => { fourWeekCycleOffset = 0; render(); switchView('monthAnalysis'); });
+  el.eomDismissBtn.addEventListener('click', () => { localStorage.setItem(EOM_DISMISS_KEY, getWeekBounds(-1).key); el.eomBanner.classList.remove('show'); });
   el.anBackToMainBtn.addEventListener('click', () => switchView('main'));
   el.anGoToAnnualBtn.addEventListener('click', () => switchView('annual'));
   el.annualBackToMainBtn.addEventListener('click', () => switchView('main'));
   el.annualGoToAnalysisBtn.addEventListener('click', () => switchView('monthAnalysis'));
 
-  el.analysisMonthSelect.addEventListener('change', () => { selectedAnalysisMonthKey = el.analysisMonthSelect.value; render(); });
+  el.analysisMonthSelect.addEventListener('change', () => { fourWeekCycleOffset = parseInt(el.analysisMonthSelect.value, 10) || 0; render(); });
   el.analysisPrevMonthBtn.addEventListener('click', () => {
-    const a = computeAnalytics(), idx = a.monthsAsc.findIndex(m => m.key === selectedAnalysisMonthKey);
-    if(idx > 0){ selectedAnalysisMonthKey = a.monthsAsc[idx - 1].key; render(); }
+    if(fourWeekCycleOffset > -5){ fourWeekCycleOffset -= 1; render(); }
   });
   el.analysisNextMonthBtn.addEventListener('click', () => {
-    const a = computeAnalytics(), idx = a.monthsAsc.findIndex(m => m.key === selectedAnalysisMonthKey);
-    if(idx >= 0 && idx < a.monthsAsc.length - 1){ selectedAnalysisMonthKey = a.monthsAsc[idx + 1].key; render(); }
+    if(fourWeekCycleOffset < 0){ fourWeekCycleOffset += 1; render(); }
   });
   el.anCopyTextBtn.addEventListener('click', () => {
     if(!lastGeneratedAnalysisPlainText) return;
     if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(lastGeneratedAnalysisPlainText).then(() => showToast('Đã sao chép bản phân tích tháng')).catch(() => showToast('Không sao chép được tự động'));
+      navigator.clipboard.writeText(lastGeneratedAnalysisPlainText).then(() => showToast('Đã sao chép báo cáo số liệu')).catch(() => showToast('Không sao chép được tự động'));
     }
   });
 
@@ -3543,15 +3946,14 @@
   window.addEventListener('resize', () => drawLineChart(cachedMonthsAsc));
 
   el.monthlyTableBody.addEventListener('click', e => {
-    const analyzeBtn = e.target.closest('[data-open-analysis-month]');
-    if(analyzeBtn){ selectedAnalysisMonthKey = analyzeBtn.dataset.openAnalysisMonth; render(); switchView('monthAnalysis'); return; }
-    const tr = e.target.closest('tr[data-month]');
+    const open4w = e.target.closest('[data-open-4w]');
+    if(open4w){ fourWeekCycleOffset = 0; render(); switchView('monthAnalysis'); return; }
+    const tr = e.target.closest('tr[data-week-offset]');
     if(!tr) return;
-    const mKey = tr.dataset.month;
-    selectedChartMonthKey = mKey; chartMode = 'singleMonth';
-    el.chartModeSingleMonthBtn.classList.add('active'); el.chartModeAllMonthsBtn.classList.remove('active');
-    selectedLedgerMonth = (selectedLedgerMonth === mKey) ? 'all' : mKey;
-    clearChartHover(); render(); showToast(`Đang xem biểu đồ ${formatMonthLabel(mKey)}`);
+    weeklyOffset = parseInt(tr.dataset.weekOffset, 10) || 0;
+    weeklySelectedCat = 'all';
+    render();
+    showToast('Đã chuyển sang tra cứu chi tiết tuần');
   });
 
   el.annualYearSelect.addEventListener('change', () => { selectedAnnualYear = parseInt(el.annualYearSelect.value, 10); render(); });
@@ -3565,12 +3967,16 @@
 
   el.budgetEditBtn.addEventListener('click', () => {
     const showing = el.budgetSetForm.style.display !== 'none';
-    if(!showing && state.monthlyLimit) el.budgetLimitInput.value = formatInputString(String(state.monthlyLimit));
+    if(!showing && state.weeklyLimit) el.budgetLimitInput.value = formatInputString(String(state.weeklyLimit));
     el.budgetSetForm.style.display = showing ? 'none' : 'flex';
   });
   el.budgetSaveBtn.addEventListener('click', setBudgetLimit);
   el.budgetClearBtn.addEventListener('click', clearBudgetLimit);
   el.budgetLimitInput.addEventListener('keydown', e => { if(e.key === 'Enter') setBudgetLimit(); });
+
+  el.weeklyPrevBtn.addEventListener('click', () => { weeklyOffset -= 1; renderWeeklySpending(); });
+  el.weeklyCurrentBtn.addEventListener('click', () => { weeklyOffset = 0; renderWeeklySpending(); });
+  el.weeklyNextBtn.addEventListener('click', () => { if(weeklyOffset < 0){ weeklyOffset += 1; renderWeeklySpending(); } });
 
   el.setupBtn.addEventListener('click', setup);
   el.setupAmount.addEventListener('keydown', e => { if(e.key === 'Enter') setup(); });
