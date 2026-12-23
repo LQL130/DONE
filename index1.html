@@ -1,0 +1,3602 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sổ Quỹ — Quản lý chi tiêu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Be+Vietnam+Pro:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1b3a2f;          /* deep ledger green */
+    --ink-soft:#2f5445;
+    --paper:#fbf8ef;         /* passbook paper */
+    --paper-line:#e3ddc8;
+    --brass:#b8923f;         /* brass / gold seal */
+    --brass-soft:#e9d9ab;
+    --stamp-red:#a13d3d;     /* expense stamp */
+    --stamp-green:#2f6b4f;   /* income stamp */
+    --muted:#8a8368;
+    --shadow: 0 18px 40px -20px rgba(27,58,47,0.35);
+    --radius: 14px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, rgba(184,146,63,0.10), transparent 45%),
+      radial-gradient(circle at 100% 30%, rgba(27,58,47,0.08), transparent 50%),
+      var(--paper);
+    background-attachment:fixed;
+    font-family:'Be Vietnam Pro', system-ui, sans-serif;
+    color:var(--ink);
+    min-height:100vh;
+    padding:28px 16px 96px;
+  }
+
+  .app-layout{width:100%;}
+  .wrap{max-width:860px; margin:0 auto;}
+
+  @media (min-width:1025px){
+    .app-layout{padding-left:82px;}
+  }
+  @media (max-width:480px){
+    body{padding:16px 10px 92px;}
+  }
+
+  .sr-only{
+    position:absolute;
+    width:1px;
+    height:1px;
+    padding:0;
+    margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+
+  /* =====================================================================
+     ICON RAIL — Desktop 58px · 12px, #191b23 / #a6a7b2 / #ff7040 / #fff, 200ms
+     ===================================================================== */
+  .icon-rail{
+    --rail-bg:#191b23;
+    --rail-icon:#a6a7b2;
+    --rail-accent:#ff7040;
+    --rail-text:#fff;
+
+    position:fixed;
+    top:24px;
+    left:12px;
+    z-index:40;
+    width:58px;
+    padding:12px;
+    border-radius:18px;
+    background:var(--rail-bg);
+    box-shadow:0 14px 32px -12px rgba(25,27,35,0.55);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .icon-rail__list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:5px;
+    width:100%;
+  }
+  .icon-rail__item{
+    position:relative;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+  }
+  .icon-rail__btn{
+    width:34px;
+    height:34px;
+    padding:0;
+    border:none;
+    border-radius:10px;
+    background:transparent;
+    color:var(--rail-icon);
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    position:relative;
+    transition:background-color 200ms ease, color 200ms ease, transform 200ms ease;
+  }
+  .icon-rail__btn:hover{
+    background:rgba(255,255,255,0.08);
+    color:var(--rail-text);
+    opacity:1;
+  }
+  .icon-rail__btn.is-active{
+    background:rgba(255,112,64,0.16);
+    color:var(--rail-accent);
+  }
+  .icon-rail__btn.is-active:hover{
+    background:rgba(255,112,64,0.24);
+    color:var(--rail-accent);
+  }
+  .icon-rail__btn:focus-visible{
+    outline:2px solid var(--rail-accent);
+    outline-offset:2px;
+    color:var(--rail-text);
+  }
+  .icon-rail__btn.is-active:focus-visible{
+    color:var(--rail-accent);
+  }
+  .icon-rail__btn:active{
+    transform:scale(0.94);
+  }
+  .icon-rail__icon{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:20px;
+    height:20px;
+  }
+  .icon-rail__icon svg{
+    width:20px;
+    height:20px;
+    display:block;
+  }
+  .icon-rail__dot{
+    position:absolute;
+    top:5px;
+    right:5px;
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--rail-accent);
+    box-shadow:0 0 0 2px var(--rail-bg);
+  }
+  .icon-rail__label{
+    position:absolute;
+    left:calc(100% + 12px);
+    top:50%;
+    transform:translateY(-50%) translateX(-6px);
+    background:var(--rail-bg);
+    color:var(--rail-text);
+    font-family:'Be Vietnam Pro', system-ui, sans-serif;
+    font-size:12px;
+    font-weight:500;
+    line-height:1.2;
+    white-space:nowrap;
+    padding:6px 12px;
+    border-radius:10px;
+    box-shadow:0 8px 20px -6px rgba(25,27,35,0.5);
+    pointer-events:none;
+    opacity:0;
+    visibility:hidden;
+    transition:opacity 200ms ease, transform 200ms ease, visibility 200ms ease;
+  }
+  .icon-rail__item:hover .icon-rail__label,
+  .icon-rail__btn:focus-visible + .icon-rail__label{
+    opacity:1;
+    visibility:visible;
+    transform:translateY(-50%) translateX(0);
+  }
+
+  @media (max-width:1024px){
+    .icon-rail{
+      top:auto;
+      bottom:12px;
+      left:50%;
+      transform:translateX(-50%);
+      width:auto;
+      max-width:calc(100vw - 24px);
+      padding:8px 12px;
+      border-radius:18px;
+      flex-direction:row;
+    }
+    .icon-rail__list{
+      flex-direction:row;
+      gap:5px;
+      width:auto;
+    }
+    .icon-rail__item{width:auto;}
+    .icon-rail__btn{
+      width:44px;
+      height:44px;
+      border-radius:10px;
+    }
+    .icon-rail__label{
+      left:50%;
+      top:auto;
+      bottom:calc(100% + 10px);
+      transform:translateX(-50%) translateY(6px);
+    }
+    .icon-rail__item:hover .icon-rail__label,
+    .icon-rail__btn:focus-visible + .icon-rail__label{
+      transform:translateX(-50%) translateY(0);
+    }
+  }
+
+  /* =====================================================================
+     WEEK PLANNER — 600 × 400 responsive
+     Palette: #5592ff #0002 #81839c18 #abc8aa #23362c #f6f7ec #e3e9d8 #205842
+     Motion: 220ms / 250ms
+     ===================================================================== */
+  .week-planner-shell{
+    margin-top:16px;
+    display:flex;
+    justify-content:center;
+  }
+  .week-planner{
+    --wp-blue:#5592ff;
+    --wp-shadow:#0002;
+    --wp-tint:#81839c18;
+    --wp-sage:#abc8aa;
+    --wp-ink:#23362c;
+    --wp-bg:#f6f7ec;
+    --wp-surface:#e3e9d8;
+    --wp-forest:#205842;
+
+    width:100%;
+    max-width:600px;
+    min-height:400px;
+    background:var(--wp-bg);
+    color:var(--wp-ink);
+    border:1px solid var(--wp-sage);
+    border-radius:16px;
+    padding:18px;
+    box-shadow:0 14px 30px -10px var(--wp-shadow);
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .week-planner__header{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .week-planner__title{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:600;
+    color:var(--wp-ink);
+    margin:0 0 2px;
+  }
+  .week-planner__subtitle{
+    margin:0;
+    font-size:12.5px;
+    color:var(--wp-forest);
+    opacity:0.85;
+  }
+  .week-planner__stats{
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:5px;
+    min-width:112px;
+  }
+  .week-planner__counter{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+    color:var(--wp-forest);
+  }
+  .week-planner__progress{
+    width:112px;
+    height:7px;
+    border-radius:999px;
+    background:var(--wp-surface);
+    overflow:hidden;
+    border:1px solid var(--wp-sage);
+  }
+  .week-planner__progress-fill{
+    height:100%;
+    width:0%;
+    background:var(--wp-forest);
+    border-radius:999px;
+    transition:width 250ms ease;
+  }
+  .week-planner__days{
+    display:grid;
+    grid-template-columns:repeat(7, 1fr);
+    gap:6px;
+    background:var(--wp-surface);
+    padding:5px;
+    border-radius:12px;
+  }
+  .week-planner__day-btn{
+    width:100%;
+    min-height:44px;
+    padding:6px 4px;
+    border:1px solid transparent;
+    border-radius:9px;
+    background:transparent;
+    color:var(--wp-ink);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    cursor:pointer;
+    transition:background-color 220ms ease, color 220ms ease, border-color 220ms ease, box-shadow 220ms ease;
+  }
+  .week-planner__day-btn:hover:not(.is-selected){
+    background:var(--wp-tint);
+    opacity:1;
+  }
+  .week-planner__day-btn.is-selected{
+    background:var(--wp-forest);
+    color:var(--wp-bg);
+    box-shadow:0 4px 10px -2px var(--wp-shadow);
+  }
+  .week-planner__day-btn.is-all-done:not(.is-selected){
+    border-color:var(--wp-sage);
+    background:rgba(171,200,170,0.28);
+  }
+  .week-planner__day-btn:focus-visible{
+    outline:2px solid var(--wp-blue);
+    outline-offset:2px;
+  }
+  .week-planner__day-short{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    font-weight:600;
+  }
+  .week-planner__day-meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    opacity:0.82;
+  }
+  .week-planner__panel{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    flex:1;
+  }
+  .week-planner__day-bar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    flex-wrap:wrap;
+    padding-bottom:6px;
+    border-bottom:1px solid var(--wp-tint);
+  }
+  .week-planner__day-heading{
+    font-weight:700;
+    font-size:14px;
+    color:var(--wp-ink);
+  }
+  .week-planner__ledger-hint{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--wp-forest);
+    background:var(--wp-surface);
+    padding:3px 8px;
+    border-radius:999px;
+  }
+  .week-planner__list{
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    flex:1;
+  }
+  .week-planner__item{
+    border-radius:11px;
+    background:#fff;
+    border:1px solid var(--wp-surface);
+    transition:background-color 250ms ease, border-color 250ms ease;
+  }
+  .week-planner__item:hover{
+    border-color:var(--wp-sage);
+    background:var(--wp-tint);
+  }
+  .week-planner__item.is-completed{
+    background:var(--wp-surface);
+    border-color:var(--wp-sage);
+  }
+  .week-planner__row{
+    display:flex;
+    align-items:flex-start;
+    gap:11px;
+    padding:10px 12px;
+    margin:0;
+    cursor:pointer;
+    color:var(--wp-ink);
+    font-weight:400;
+  }
+  .week-planner__checkbox{
+    position:absolute;
+    opacity:0;
+    width:1px;
+    height:1px;
+    margin:0;
+  }
+  .week-planner__checkmark{
+    width:22px;
+    height:22px;
+    border-radius:7px;
+    border:2px solid var(--wp-sage);
+    background:var(--wp-bg);
+    color:transparent;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+    margin-top:1px;
+    transition:background-color 250ms ease, border-color 250ms ease, color 250ms ease;
+  }
+  .week-planner__checkmark svg{width:14px; height:14px;}
+  .week-planner__checkbox:checked + .week-planner__checkmark{
+    background:var(--wp-forest);
+    border-color:var(--wp-forest);
+    color:var(--wp-bg);
+  }
+  .week-planner__checkbox:focus-visible + .week-planner__checkmark{
+    outline:2px solid var(--wp-blue);
+    outline-offset:2px;
+  }
+  .week-planner__content{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    min-width:0;
+    flex:1;
+  }
+  .week-planner__session-title{
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--wp-ink);
+    line-height:1.35;
+    transition:color 250ms ease;
+  }
+  .week-planner__item.is-completed .week-planner__session-title{
+    text-decoration:line-through;
+    color:var(--wp-forest);
+    opacity:0.72;
+  }
+  .week-planner__session-meta{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    flex-wrap:wrap;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--wp-forest);
+    opacity:0.85;
+  }
+  .week-planner__tag{
+    background:rgba(85,146,255,0.14);
+    color:#1f4ea8;
+    padding:1px 7px;
+    border-radius:999px;
+    font-weight:600;
+  }
+  .week-planner__add-form{
+    display:flex;
+    gap:6px;
+    margin-top:4px;
+    flex-wrap:wrap;
+  }
+  .week-planner__input{
+    flex:1 1 190px;
+    font-size:13px;
+    padding:8px 10px;
+    border-radius:9px;
+    border:1px solid var(--wp-sage);
+    background:#fff;
+    color:var(--wp-ink);
+  }
+  .week-planner__time-input{
+    width:118px;
+    flex:0 0 auto;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    padding:8px 9px;
+    border-radius:9px;
+    border:1px solid var(--wp-sage);
+    background:#fff;
+    color:var(--wp-ink);
+  }
+  .week-planner__input:focus-visible,
+  .week-planner__time-input:focus-visible{
+    outline:2px solid var(--wp-blue);
+    outline-offset:1px;
+  }
+  .week-planner__add-btn{
+    width:auto;
+    padding:8px 14px;
+    border-radius:9px;
+    background:var(--wp-forest);
+    color:var(--wp-bg);
+    font-size:12.5px;
+    font-weight:600;
+    transition:opacity 220ms ease;
+  }
+  .week-planner__add-btn:focus-visible{
+    outline:2px solid var(--wp-blue);
+    outline-offset:2px;
+  }
+  .week-planner__footer{
+    padding-top:8px;
+    border-top:1px solid var(--wp-tint);
+    display:flex;
+    justify-content:flex-start;
+  }
+  .week-planner__link-btn{
+    width:auto;
+    background:var(--wp-surface);
+    color:var(--wp-ink);
+    border:1px solid var(--wp-sage);
+    font-size:12px;
+    padding:7px 12px;
+    border-radius:8px;
+    transition:background-color 220ms ease;
+  }
+  .week-planner__link-btn:focus-visible{
+    outline:2px solid var(--wp-blue);
+    outline-offset:2px;
+  }
+  @media (max-width:480px){
+    .week-planner{padding:14px 12px; border-radius:14px;}
+    .week-planner__days{gap:4px; padding:4px;}
+    .week-planner__day-short{font-size:11px;}
+    .week-planner__day-meta{font-size:9.5px;}
+    .week-planner__stats{align-items:flex-start;}
+    .week-planner__time-input{width:100%;}
+  }
+
+  /* ---------- New Year 1/1 & End-of-Month Auto Banners ---------- */
+  .ny-banner{
+    display:none;
+    margin-bottom:14px;
+    background:linear-gradient(135deg, #5c4414 0%, #8c6a22 100%);
+    color:var(--paper);
+    border:1px solid var(--brass-soft);
+    border-radius:var(--radius);
+    padding:14px 18px;
+    box-shadow:var(--shadow);
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .ny-banner.show{display:flex;}
+  .ny-banner-text{font-size:13.5px; line-height:1.45;}
+  .ny-banner-text strong{
+    font-family:'Fraunces', serif;
+    font-size:15.5px;
+    display:block;
+    color:#fff5d6;
+    margin-bottom:2px;
+  }
+  .ny-banner-btn{
+    width:auto;
+    background:var(--paper);
+    color:var(--ink);
+    font-size:12.5px;
+    padding:8px 14px;
+    white-space:nowrap;
+  }
+
+  .eom-banner{
+    display:none;
+    margin-bottom:14px;
+    background:linear-gradient(135deg, #214639 0%, #2f5e4d 100%);
+    color:var(--paper);
+    border:1px solid rgba(233,217,171,0.5);
+    border-radius:var(--radius);
+    padding:12px 16px;
+    box-shadow:0 12px 26px -18px rgba(27,58,47,0.5);
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .eom-banner.show{display:flex;}
+  .eom-banner-text{font-size:13px; line-height:1.45;}
+  .eom-banner-text strong{
+    font-family:'Fraunces', serif;
+    font-size:14.5px;
+    color:var(--brass-soft);
+    margin-right:6px;
+  }
+  .eom-banner-actions{display:flex; align-items:center; gap:8px;}
+  .eom-banner-btn{
+    width:auto;
+    background:var(--brass-soft);
+    color:var(--ink);
+    font-size:12px;
+    padding:7px 13px;
+    white-space:nowrap;
+  }
+  .eom-banner-close{
+    width:auto;
+    background:transparent;
+    border:1px solid rgba(251,248,239,0.28);
+    color:rgba(251,248,239,0.8);
+    font-size:12px;
+    padding:6px 10px;
+  }
+
+  /* ---------- Header / passbook cover ---------- */
+  header.cover{
+    background:linear-gradient(160deg, var(--ink) 0%, var(--ink-soft) 100%);
+    color:var(--paper);
+    border-radius: var(--radius);
+    padding:26px 26px 22px;
+    box-shadow:var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  @media (max-width:480px){ header.cover{padding:18px 16px 16px;} }
+  header.cover::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image: repeating-linear-gradient(90deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 34px);
+    pointer-events:none;
+  }
+  .cover-top-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--brass-soft);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:7px;height:7px;border-radius:50%;
+    background:var(--brass);
+    box-shadow:0 0 0 3px rgba(184,146,63,0.25);
+  }
+  .header-quick-links{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+  .header-quick-link{
+    width:auto;
+    background:rgba(251,248,239,0.12);
+    border:1px solid rgba(233,217,171,0.35);
+    color:var(--brass-soft);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    padding:5px 11px;
+    border-radius:999px;
+  }
+  .header-quick-link:hover{background:rgba(251,248,239,0.22); opacity:1;}
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:25px;
+    margin:8px 0 16px;
+    letter-spacing:.01em;
+  }
+
+  .top-totals-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:16px;
+  }
+  @media (max-width:520px){ .top-totals-grid{grid-template-columns:1fr;} }
+  .top-total-box{
+    background:rgba(251,248,239,0.08);
+    border:1px solid rgba(251,248,239,0.16);
+    border-radius:11px;
+    padding:12px 15px;
+    backdrop-filter:blur(4px);
+  }
+  .top-total-box.income-box{border-left:3px solid #72c49b;}
+  .top-total-box.expense-box{border-left:3px solid #e68a8a;}
+  .top-total-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:rgba(251,248,239,0.72);
+    margin-bottom:5px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .top-total-value{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(20px, 4.5vw, 25px);
+    line-height:1.15;
+  }
+  .top-total-box.income-box .top-total-value{color:#9be7c0;}
+  .top-total-box.expense-box .top-total-value{color:#f6aaaa;}
+  .top-total-value .vnd-tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:0.55em;
+    font-weight:500;
+    opacity:0.8;
+    margin-left:4px;
+  }
+
+  .balance-block{
+    display:flex;
+    align-items:flex-end;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:14px;
+    border-top:1px dashed rgba(251,248,239,0.25);
+    padding-top:15px;
+  }
+  .balance-label{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:rgba(251,248,239,0.65);
+    margin-bottom:5px;
+  }
+  .balance-figure{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:clamp(28px, 7.5vw, 42px);
+    line-height:1;
+    letter-spacing:-0.01em;
+  }
+  .balance-figure .vnd{
+    font-size:0.4em;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:500;
+    color:var(--brass-soft);
+    margin-left:6px;
+  }
+  .seal{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:.08em;
+    text-align:right;
+    color:rgba(251,248,239,0.55);
+    line-height:1.5;
+  }
+
+  /* ---------- Sync control ---------- */
+  .sync-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-top:14px;
+    flex-wrap:wrap;
+  }
+  .sync-status{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:.04em;
+    color:rgba(251,248,239,0.7);
+  }
+  .sync-status .led{
+    width:7px; height:7px; border-radius:50%;
+    background:#8a8368;
+    box-shadow:0 0 0 3px rgba(138,131,104,0.2);
+  }
+  .sync-status.on .led{background:#52b788; box-shadow:0 0 0 3px rgba(82,183,136,0.28);}
+  .sync-status.off .led{background:rgba(251,248,239,0.35);}
+  .sync-btn{
+    width:auto;
+    background:transparent;
+    border:1px solid rgba(251,248,239,0.35);
+    color:var(--paper);
+    font-size:12px;
+    padding:6px 12px;
+  }
+  .sync-btn:hover{background:rgba(251,248,239,0.1); opacity:1;}
+
+  .sync-panel{
+    margin-top:16px;
+    background:var(--paper);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    padding:18px;
+    display:none;
+    box-shadow:0 10px 24px -18px rgba(27,58,47,0.4);
+  }
+  .sync-panel.show{display:block;}
+  .sync-panel h3{font-family:'Fraunces', serif; font-size:16px; margin:0 0 6px;}
+  .sync-panel p{font-size:13px; color:var(--muted); margin:0 0 14px; line-height:1.5;}
+  .sync-panel .setup-form{display:flex; gap:8px; flex-wrap:wrap;}
+  .sync-panel .setup-form input{flex:1 1 200px;}
+  .sync-panel .setup-form button{width:auto; flex-shrink:0;}
+  .sync-connected-box{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    flex-wrap:wrap;
+    background:var(--brass-soft);
+    border:1px solid var(--brass);
+    border-radius:9px;
+    padding:10px 14px;
+    margin-bottom:12px;
+  }
+  .sync-connected-box .code{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    font-weight:600;
+    color:#5c4a1e;
+  }
+  .sync-connected-box button{width:auto; background:var(--ink); color:var(--paper); font-size:12px; padding:6px 12px;}
+
+  /* ---------- Setup strip ---------- */
+  .setup{
+    margin-top:16px;
+    background:var(--brass-soft);
+    border:1px solid var(--brass);
+    border-radius:var(--radius);
+    padding:16px 18px;
+    display:none;
+    gap:12px;
+    align-items:center;
+    flex-wrap:wrap;
+  }
+  .setup.show{display:flex;}
+  .setup p{margin:0; flex:1 1 220px; font-size:14px; color:#5c4a1e;}
+  .setup .setup-form{display:flex; gap:8px; flex:1 1 260px;}
+
+  /* ---------- Section View Switcher Bar ---------- */
+  .section-nav-bar{
+    margin-top:18px;
+    background:var(--paper);
+    border:1.5px solid var(--paper-line);
+    border-radius:var(--radius);
+    padding:6px;
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    gap:6px;
+    box-shadow:0 10px 24px -18px rgba(27,58,47,0.4);
+  }
+  @media (max-width:720px){ .section-nav-bar{grid-template-columns:repeat(2, 1fr);} }
+  @media (max-width:420px){ .section-nav-bar{grid-template-columns:1fr;} }
+  .section-tab-btn{
+    width:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    padding:11px 10px;
+    font-size:13px;
+    font-weight:600;
+    border-radius:10px;
+    background:transparent;
+    color:var(--ink-soft);
+    border:1px solid transparent;
+    transition:all .18s ease;
+  }
+  .section-tab-btn:hover:not(.active){
+    background:rgba(27,58,47,0.05);
+    border-color:var(--paper-line);
+    opacity:1;
+  }
+  .section-tab-btn.active{
+    background:var(--ink);
+    color:var(--paper);
+    box-shadow:0 6px 14px -6px rgba(27,58,47,0.55);
+  }
+  .tab-pill-badge{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    font-weight:600;
+    padding:2px 7px;
+    border-radius:999px;
+    background:var(--brass-soft);
+    color:#5c4a1e;
+  }
+  .section-tab-btn.active .tab-pill-badge{background:var(--brass); color:#fffdf6;}
+
+  .view-section{display:none;}
+  .view-section.active{display:block; animation:fadeSlideIn .2s ease;}
+  @keyframes fadeSlideIn{
+    from{opacity:0; transform:translateY(5px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+
+  /* ---------- Comma Format Option Bar ---------- */
+  .format-bar{
+    margin-top:16px;
+    background:var(--paper);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    padding:12px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+    box-shadow:0 8px 20px -18px rgba(27,58,47,0.35);
+  }
+  .format-bar-info{display:flex; flex-direction:column; gap:2px;}
+  .format-bar-title{font-size:13.5px; font-weight:600; color:var(--ink);}
+  .format-bar-sub{font-size:11.5px; color:var(--muted); font-family:'IBM Plex Mono', monospace;}
+  .toggle-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    cursor:pointer;
+    user-select:none;
+    background:rgba(27,58,47,0.05);
+    border:1px solid var(--paper-line);
+    border-radius:999px;
+    padding:5px 12px 5px 7px;
+    transition:all .18s ease;
+  }
+  .toggle-pill:hover{border-color:var(--brass);}
+  .toggle-pill input{display:none;}
+  .toggle-track{
+    width:36px; height:20px; border-radius:999px;
+    background:#cfc8b2; position:relative; transition:background .2s ease; flex-shrink:0;
+  }
+  .toggle-track::after{
+    content:""; position:absolute; top:2px; left:2px;
+    width:16px; height:16px; border-radius:50%;
+    background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.2); transition:transform .2s ease;
+  }
+  .toggle-pill input:checked + .toggle-track{background:var(--stamp-green);}
+  .toggle-pill input:checked + .toggle-track::after{transform:translateX(16px);}
+  .toggle-state-text{font-family:'IBM Plex Mono', monospace; font-size:11.5px; font-weight:600; color:var(--ink);}
+
+  /* ---------- Entry panels ---------- */
+  .panels{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px;}
+  @media (max-width:620px){ .panels{grid-template-columns:1fr;} }
+  .panel{
+    background:var(--paper);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    padding:18px 18px 16px;
+    box-shadow:0 10px 24px -18px rgba(27,58,47,0.4);
+    position:relative;
+  }
+  .panel.expense{border-top:3px solid var(--stamp-red);}
+  .panel.income{border-top:3px solid var(--stamp-green);}
+  .panel-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px; letter-spacing:.1em; text-transform:uppercase;
+    display:flex; align-items:center; gap:8px; margin-bottom:14px;
+  }
+  .panel.expense .panel-title{color:var(--stamp-red);}
+  .panel.income .panel-title{color:var(--stamp-green);}
+  .panel-title .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+
+  label{display:block; font-size:12px; color:var(--muted); margin-bottom:4px; font-weight:500;}
+  .field{margin-bottom:12px;}
+  input[type="text"], input[type="number"], select{
+    width:100%;
+    font-family:'Be Vietnam Pro', sans-serif;
+    font-size:15px;
+    padding:10px 12px;
+    border:1px solid var(--paper-line);
+    border-radius:9px;
+    background:#fff;
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  input.amount-input{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:15.5px;
+    letter-spacing:.02em;
+  }
+  input[type="text"]:focus, input[type="number"]:focus, select:focus{
+    border-color:var(--ink-soft);
+    box-shadow:0 0 0 3px rgba(47,84,69,0.12);
+  }
+
+  .quick-chips{display:flex; flex-wrap:wrap; gap:5px; margin-top:7px;}
+  .chip-btn{
+    width:auto; padding:4px 8px;
+    font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:500;
+    border-radius:6px; background:rgba(27,58,47,0.05); border:1px solid var(--paper-line); color:var(--ink-soft);
+  }
+  .chip-btn:hover{background:var(--brass-soft); border-color:var(--brass); color:var(--ink); opacity:1;}
+
+  .tag-picker{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;}
+  .tag-pill{
+    width:auto; display:inline-flex; align-items:center; gap:5px;
+    padding:5px 10px; font-size:12px; font-weight:500; border-radius:999px;
+    background:#fff; border:1px solid var(--paper-line); color:var(--ink-soft); transition:all .15s ease;
+  }
+  .tag-pill:hover{border-color:var(--brass); background:rgba(233,217,171,0.3); opacity:1;}
+  .tag-pill.active{
+    background:var(--ink); color:var(--paper); border-color:var(--ink); font-weight:600;
+    box-shadow:0 3px 8px -3px rgba(27,58,47,0.45);
+  }
+  .tag-pill.add-custom-pill{border-style:dashed; color:var(--muted); font-family:'IBM Plex Mono', monospace; font-size:11px;}
+  .custom-tag-creator{display:none; gap:6px; margin-top:8px;}
+  .custom-tag-creator.show{display:flex;}
+  .custom-tag-creator input{font-size:13px; padding:7px 10px;}
+  .custom-tag-creator button{width:auto; padding:7px 12px; font-size:12px; background:var(--ink); color:var(--paper); white-space:nowrap;}
+
+  .tx-tag-badge{
+    display:inline-flex; align-items:center; gap:4px;
+    font-size:11px; font-weight:600; padding:2px 8px; border-radius:999px;
+    border:1px solid transparent; cursor:pointer; vertical-align:middle;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .tx-tag-badge:hover{transform:translateY(-1px); box-shadow:0 2px 6px rgba(0,0,0,0.08);}
+  .tx-tag-badge.unassigned{
+    background:rgba(138,131,104,0.1); border-style:dashed;
+    border-color:rgba(138,131,104,0.45); color:var(--muted); font-weight:500;
+  }
+
+  button{
+    font-family:'Be Vietnam Pro', sans-serif; font-weight:600; font-size:14px;
+    border:none; border-radius:9px; padding:10px 16px; cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease, opacity .12s ease; width:100%;
+  }
+  button:active{transform:scale(0.98);}
+  .btn-expense{background:var(--stamp-red); color:#fff;}
+  .btn-income{background:var(--stamp-green); color:#fff;}
+  .btn-setup{background:var(--ink); color:var(--paper); white-space:nowrap;}
+  button:hover{opacity:.92;}
+  button:focus-visible, input:focus-visible, select:focus-visible{outline:2px solid var(--brass); outline-offset:2px;}
+
+  /* ---------- Budget card ---------- */
+  .budget-card{
+    margin-top:20px; background:var(--paper); border:1px solid var(--paper-line);
+    border-radius:var(--radius); padding:18px; box-shadow:0 10px 24px -18px rgba(27,58,47,0.4);
+  }
+  .budget-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px;}
+  .budget-head h3{font-family:'Fraunces', serif; font-size:16.5px; font-weight:600; margin:0;}
+  .budget-actions{display:flex; gap:8px; align-items:center;}
+  .budget-edit-btn{width:auto; background:transparent; border:1px solid var(--paper-line); color:var(--ink-soft); font-size:12px; padding:6px 12px;}
+  .budget-edit-btn:hover{background:rgba(47,84,69,0.06); opacity:1;}
+  .budget-clear-btn{width:auto; background:transparent; border:1px solid rgba(161,61,61,0.3); color:var(--stamp-red); font-size:12px; padding:6px 10px;}
+  .budget-clear-btn:hover{background:rgba(161,61,61,0.07); opacity:1;}
+  .budget-set{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+  .budget-set input{flex:1 1 200px;}
+  .budget-set button{width:auto; flex-shrink:0;}
+  .budget-row{display:flex; align-items:baseline; justify-content:space-between; font-size:14px; margin-bottom:8px;}
+  .budget-row span:first-child{color:var(--muted);}
+  .budget-row span:last-child{font-family:'IBM Plex Mono', monospace; font-weight:600;}
+  .budget-row.small{font-size:12px; margin-top:8px; margin-bottom:0;}
+  .budget-row.small span{font-family:'IBM Plex Mono', monospace; font-weight:500; color:var(--muted);}
+  .budget-bar{width:100%; height:11px; border-radius:6px; background:var(--paper-line); overflow:hidden;}
+  .budget-bar-fill{height:100%; width:0%; background:var(--stamp-green); border-radius:6px; transition:width .3s ease, background-color .3s ease;}
+  .budget-bar-fill.warn{background:var(--brass);}
+  .budget-bar-fill.over{background:var(--stamp-red);}
+  .budget-empty{font-size:13px; color:var(--muted); line-height:1.5;}
+  .budget-alert-banner{margin-top:10px; padding:8px 12px; border-radius:8px; font-size:12.5px; font-weight:500; display:none;}
+  .budget-alert-banner.warn{display:block; background:rgba(184,146,63,0.16); border:1px solid var(--brass); color:#6b5219;}
+  .budget-alert-banner.over{display:block; background:rgba(161,61,61,0.12); border:1px solid rgba(161,61,61,0.45); color:var(--stamp-red);}
+
+  /* ---------- Line Chart Card ---------- */
+  .chart-card{
+    margin-top:20px; background:var(--paper); border:1px solid var(--paper-line);
+    border-radius:var(--radius); padding:18px; box-shadow:0 10px 24px -18px rgba(27,58,47,0.4);
+  }
+  .chart-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;}
+  .chart-title-wrap{display:flex; flex-direction:column; gap:3px;}
+  .chart-head h2{font-family:'Fraunces', serif; font-size:17px; font-weight:600; margin:0;}
+  .chart-subtitle{font-size:11.5px; color:var(--muted);}
+  .chart-controls{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .month-nav-group{display:inline-flex; align-items:center; background:#fff; border:1px solid var(--paper-line); border-radius:9px; overflow:hidden;}
+  .month-nav-btn{width:auto; border-radius:0; padding:6px 11px; font-size:12px; background:transparent; color:var(--ink); border:none;}
+  .month-nav-btn:hover:not(:disabled){background:rgba(27,58,47,0.07); opacity:1;}
+  .month-nav-btn:disabled{opacity:0.35; cursor:not-allowed;}
+  .chart-month-select{
+    width:auto; border:none; border-left:1px solid var(--paper-line); border-right:1px solid var(--paper-line);
+    border-radius:0; padding:6px 10px; font-size:12.5px; font-weight:600;
+    font-family:'IBM Plex Mono', monospace; background:#fff; color:var(--ink); cursor:pointer;
+  }
+  .chart-month-select:focus{box-shadow:none;}
+  .seg-group{display:inline-flex; border:1px solid var(--paper-line); border-radius:8px; overflow:hidden; background:#fff;}
+  .seg-btn{width:auto; border-radius:0; padding:6px 10px; font-size:11.5px; font-weight:500; background:transparent; color:var(--muted);}
+  .seg-btn.active{background:var(--ink); color:var(--paper); font-weight:600;}
+
+  .chart-month-summary{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;
+    background:rgba(27,58,47,0.035); border:1px solid var(--paper-line);
+    border-radius:10px; padding:9px 12px; margin-bottom:12px;
+  }
+  @media (max-width:520px){ .chart-month-summary{grid-template-columns:1fr;} }
+  .cms-item{display:flex; flex-direction:column; gap:2px;}
+  .cms-label{font-family:'IBM Plex Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted);}
+  .cms-val{font-family:'IBM Plex Mono', monospace; font-size:13.5px; font-weight:600;}
+  .cms-val.in{color:var(--stamp-green);}
+  .cms-val.out{color:var(--stamp-red);}
+
+  .chart-legend{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-bottom:8px;}
+  .legend-left{display:flex; align-items:center; gap:14px; flex-wrap:wrap;}
+  .legend-item{display:inline-flex; align-items:center; gap:6px;}
+  .legend-dot{width:10px; height:10px; border-radius:50%;}
+  .legend-line-dash{width:16px; height:0; border-top:2px dashed var(--brass);}
+  .hover-hint{font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--muted);}
+  .chart-canvas-wrap{position:relative; width:100%; height:255px; cursor:crosshair;}
+  .chart-canvas-wrap canvas{width:100%; height:100%; display:block;}
+  .chart-tooltip{
+    position:absolute; pointer-events:none; background:rgba(27, 58, 47, 0.96); color:var(--paper);
+    border:1px solid rgba(233, 217, 171, 0.35); border-radius:10px; padding:10px 13px; font-size:12px;
+    box-shadow:0 12px 28px -8px rgba(0,0,0,0.45); opacity:0; transform:translateY(4px);
+    transition:opacity .12s ease, transform .12s ease; z-index:10; min-width:195px; backdrop-filter:blur(4px);
+  }
+  .chart-tooltip.show{opacity:1; transform:translateY(0);}
+  .chart-tooltip .tt-title{font-family:'IBM Plex Mono', monospace; font-size:11.5px; font-weight:600; color:var(--brass-soft); margin-bottom:6px; border-bottom:1px dashed rgba(251,248,239,0.22); padding-bottom:4px;}
+  .chart-tooltip .tt-row{display:flex; justify-content:space-between; align-items:center; gap:14px; font-family:'IBM Plex Mono', monospace; font-size:11.5px; margin-top:3px;}
+  .chart-tooltip .tt-sub{font-size:10px; opacity:0.75; margin-left:4px;}
+  .chart-tooltip .tt-divider{border-top:1px solid rgba(255,255,255,0.14); padding-top:4px; margin-top:5px;}
+
+  /* ---------- Monthly Table ---------- */
+  .monthly-card{
+    margin-top:20px; background:var(--paper); border:1px solid var(--paper-line);
+    border-radius:var(--radius); box-shadow:0 10px 24px -18px rgba(27,58,47,0.4); overflow:hidden;
+  }
+  .monthly-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:16px 18px 12px; border-bottom:1px dashed var(--paper-line);}
+  .monthly-head h2{font-family:'Fraunces', serif; font-size:17px; font-weight:600; margin:0;}
+  .monthly-sub{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted);}
+  .monthly-table-wrap{overflow-x:auto;}
+  table.monthly-table{width:100%; border-collapse:collapse; font-size:13px;}
+  table.monthly-table th{
+    text-align:left; font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.06em;
+    text-transform:uppercase; color:var(--muted); padding:10px 12px; border-bottom:1px solid var(--paper-line);
+    background:rgba(27,58,47,0.03); white-space:nowrap;
+  }
+  table.monthly-table th.num, table.monthly-table td.num{text-align:right;}
+  table.monthly-table td{padding:11px 12px; border-bottom:1px solid var(--paper-line); white-space:nowrap; vertical-align:middle;}
+  table.monthly-table tr:last-child td{border-bottom:none;}
+  table.monthly-table tbody tr{cursor:pointer; transition:background .15s ease;}
+  table.monthly-table tbody tr:hover{background:rgba(184,146,63,0.10);}
+  table.monthly-table tbody tr.selected-month{background:rgba(184,146,63,0.18);}
+  .month-tag{display:inline-block; font-family:'IBM Plex Mono', monospace; font-size:10px; padding:2px 6px; border-radius:4px; background:var(--brass-soft); color:#5c4a1e; margin-left:5px; vertical-align:middle;}
+  .pct-pill{display:inline-flex; align-items:center; gap:3px; font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:600; padding:2px 7px; border-radius:5px;}
+  .pct-pill.good{background:rgba(47,107,79,0.13); color:var(--stamp-green);}
+  .pct-pill.bad{background:rgba(161,61,61,0.13); color:var(--stamp-red);}
+  .pct-pill.neutral{background:rgba(138,131,104,0.13); color:var(--muted);}
+  .sub-pct-line{display:block; font-family:'IBM Plex Mono', monospace; font-size:10.5px; font-weight:500; margin-top:2px; opacity:0.88;}
+  .limit-pill{display:inline-block; font-family:'IBM Plex Mono', monospace; font-size:10.5px; padding:2px 7px; border-radius:5px; font-weight:600;}
+  .limit-pill.ok{background:rgba(47,107,79,0.12); color:var(--stamp-green);}
+  .limit-pill.warn{background:rgba(184,146,63,0.2); color:#785b1c;}
+  .limit-pill.over{background:rgba(161,61,61,0.14); color:var(--stamp-red);}
+  .analyze-row-btn{width:auto; padding:4px 9px; font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:600; border-radius:6px; background:rgba(27,58,47,0.07); border:1px solid var(--paper-line); color:var(--ink);}
+  .analyze-row-btn:hover{background:var(--ink); color:var(--paper); border-color:var(--ink); opacity:1;}
+  .val-in{font-family:'IBM Plex Mono', monospace; font-weight:600; color:var(--stamp-green);}
+  .val-out{font-family:'IBM Plex Mono', monospace; font-weight:600; color:var(--stamp-red);}
+  .val-net{font-family:'IBM Plex Mono', monospace; font-weight:600;}
+
+  /* ---------- Analysis & Annual Cards ---------- */
+  .analysis-card{margin-top:16px; background:var(--paper); border:1.5px solid var(--ink-soft); border-radius:var(--radius); box-shadow:0 14px 32px -18px rgba(27,58,47,0.45); overflow:hidden;}
+  .analysis-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:18px 20px; background:linear-gradient(135deg, rgba(27,58,47,0.08) 0%, rgba(184,146,63,0.14) 100%); border-bottom:1px solid var(--paper-line);}
+  .analysis-title-block{display:flex; flex-direction:column; gap:4px;}
+  .analysis-title-row{display:flex; align-items:center; gap:9px; flex-wrap:wrap;}
+  .analysis-head h2{font-family:'Fraunces', serif; font-size:19px; font-weight:600; margin:0;}
+  .month-status-pill{font-family:'IBM Plex Mono', monospace; font-size:10.5px; font-weight:600; padding:3px 9px; border-radius:999px;}
+  .month-status-pill.closed{background:var(--ink); color:var(--brass-soft);}
+  .month-status-pill.ongoing{background:rgba(184,146,63,0.22); border:1px solid var(--brass); color:#664c18;}
+  .analysis-sub{font-size:12.5px; color:var(--muted);}
+  .analysis-nav-controls{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .analysis-body{padding:20px;}
+  .analysis-kpis, .annual-kpis{display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:18px;}
+  @media (max-width:680px){ .analysis-kpis, .annual-kpis{grid-template-columns:repeat(2, 1fr);} }
+  @media (max-width:400px){ .analysis-kpis, .annual-kpis{grid-template-columns:1fr;} }
+  .verdict-box{border-radius:12px; padding:14px 16px; margin-bottom:16px; border:1px solid var(--paper-line); background:#fff;}
+  .verdict-box.excellent{background:rgba(47,107,79,0.08); border-color:rgba(47,107,79,0.35);}
+  .verdict-box.balanced{background:rgba(43,95,142,0.07); border-color:rgba(43,95,142,0.32);}
+  .verdict-box.warning{background:rgba(161,61,61,0.08); border-color:rgba(161,61,61,0.35);}
+  .verdict-box.neutral{background:rgba(138,131,104,0.08);}
+  .verdict-label{font-family:'IBM Plex Mono', monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:4px;}
+  .verdict-headline{font-family:'Fraunces', serif; font-size:17px; font-weight:600; color:var(--ink);}
+  .narrative-grid{display:grid; grid-template-columns:1fr; gap:14px;}
+  .narrative-block{background:#fff; border:1px solid var(--paper-line); border-left:4px solid var(--brass); border-radius:11px; padding:15px 17px;}
+  .narrative-block.income-accent{border-left-color:var(--stamp-green);}
+  .narrative-block.expense-accent{border-left-color:var(--stamp-red);}
+  .narrative-block.advice-accent{border-left-color:var(--ink); background:rgba(251,248,239,0.75);}
+  .narrative-block-title{font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:600; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:7px;}
+  .narrative-prose{font-size:14.2px; line-height:1.68; color:var(--ink); margin:0;}
+  .narrative-list{margin:6px 0 0; padding-left:18px; font-size:14px; line-height:1.65; color:var(--ink);}
+  .narrative-list li{margin-bottom:6px;}
+  .analysis-footer-bar{margin-top:16px; padding-top:14px; border-top:1px dashed var(--paper-line); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  .analysis-footer-btns{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .secondary-action-btn{width:auto; background:#fff; border:1px solid var(--paper-line); color:var(--ink); font-size:12.5px; padding:8px 13px;}
+  .secondary-action-btn:hover{background:var(--brass-soft); border-color:var(--brass); opacity:1;}
+
+  .annual-card{margin-top:16px; background:var(--paper); border:1.5px solid var(--brass); border-radius:var(--radius); box-shadow:0 12px 28px -18px rgba(27,58,47,0.45); overflow:hidden;}
+  .annual-head{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:16px 18px; background:linear-gradient(135deg, rgba(27,58,47,0.06) 0%, rgba(184,146,63,0.14) 100%); border-bottom:1px solid var(--paper-line);}
+  .annual-title-group{display:flex; flex-direction:column; gap:3px;}
+  .annual-title-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .annual-head h2{font-family:'Fraunces', serif; font-size:17.5px; font-weight:600; margin:0;}
+  .annual-badge{font-family:'IBM Plex Mono', monospace; font-size:10px; font-weight:600; padding:3px 8px; border-radius:999px; background:var(--ink); color:var(--brass-soft);}
+  .annual-badge.newyear{background:var(--stamp-red); color:#fff;}
+  .annual-sub{font-size:12px; color:var(--muted);}
+  .annual-year-select{width:auto; padding:6px 12px; font-size:13px; font-weight:600; font-family:'IBM Plex Mono', monospace; border-radius:9px; background:#fff;}
+  .annual-body{padding:16px 18px 18px;}
+  .akpi{background:#fff; border:1px solid var(--paper-line); border-radius:10px; padding:11px 12px;}
+  .akpi-label{font-family:'IBM Plex Mono', monospace; font-size:10px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:4px;}
+  .akpi-val{font-family:'IBM Plex Mono', monospace; font-size:14.5px; font-weight:600; color:var(--ink);}
+  .akpi-val.in{color:var(--stamp-green);}
+  .akpi-val.out{color:var(--stamp-red);}
+  .akpi-sub{font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--muted); margin-top:3px;}
+  .annual-section-title{font-family:'IBM Plex Mono', monospace; font-size:11.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-soft); margin:16px 0 8px; display:flex; align-items:center; justify-content:space-between;}
+  .cat-bar-bg{width:100%; max-width:110px; height:7px; background:var(--paper-line); border-radius:999px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px;}
+  .cat-bar-fill{height:100%; border-radius:999px;}
+  table.annual-table{width:100%; border-collapse:collapse; font-size:13px; background:#fff; border:1px solid var(--paper-line); border-radius:10px; overflow:hidden;}
+  table.annual-table th{text-align:left; font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:9px 11px; border-bottom:1px solid var(--paper-line); background:rgba(27,58,47,0.04); white-space:nowrap;}
+  table.annual-table th.num, table.annual-table td.num{text-align:right;}
+  table.annual-table td{padding:9px 11px; border-bottom:1px solid var(--paper-line); white-space:nowrap;}
+  table.annual-table tr:last-child td{border-bottom:none;}
+  table.annual-table tfoot td{background:rgba(233,217,171,0.32); font-weight:700; border-top:1.5px solid var(--brass);}
+
+  /* ---------- Ledger ---------- */
+  .ledger{margin-top:20px; background:var(--paper); border:1px solid var(--paper-line); border-radius:var(--radius); box-shadow:0 10px 24px -18px rgba(27,58,47,0.4); overflow:hidden;}
+  .ledger-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:16px 18px 12px; border-bottom:1px dashed var(--paper-line);}
+  .ledger-head h2{font-family:'Fraunces', serif; font-size:17px; font-weight:600; margin:0;}
+  .ledger-tools{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .ledger-filter-select{width:auto; padding:5px 10px; font-size:12px; border-radius:8px; font-family:'IBM Plex Mono', monospace;}
+  .ledger-count{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted);}
+  .ledger-filtered-bar{display:none; padding:8px 18px; background:rgba(27,58,47,0.04); border-bottom:1px solid var(--paper-line); font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-soft); justify-content:space-between; flex-wrap:wrap; gap:10px;}
+  .ledger-filtered-bar.show{display:flex;}
+
+  ul.rows{list-style:none; margin:0; padding:0;}
+  .row{display:flex; align-items:center; gap:12px; padding:12px 18px; border-bottom:1px solid var(--paper-line);}
+  @media (max-width:480px){ .row{padding:10px 12px; gap:8px;} }
+  .row:last-child{border-bottom:none;}
+  .row .stamp{font-family:'IBM Plex Mono', monospace; font-size:10px; letter-spacing:.06em; text-transform:uppercase; padding:3px 7px; border-radius:5px; flex-shrink:0; border:1px solid currentColor;}
+  .row.out .stamp{color:var(--stamp-red);}
+  .row.in .stamp{color:var(--stamp-green);}
+  .row .meta{flex:1; min-width:0;}
+  .row .item-top{display:flex; align-items:center; gap:7px; flex-wrap:wrap;}
+  .row .item-name{font-size:14.5px; font-weight:500; color:var(--ink);}
+  .row .item-date{font-size:11.5px; color:var(--muted); font-family:'IBM Plex Mono', monospace; margin-top:2px;}
+  .row .amount{font-family:'IBM Plex Mono', monospace; font-weight:600; font-size:14.5px; white-space:nowrap;}
+  .row.out .amount{color:var(--stamp-red);}
+  .row.in .amount{color:var(--stamp-green);}
+  .row .del{background:none; border:none; width:auto; padding:4px 6px; color:var(--muted); font-size:16px; line-height:1; cursor:pointer; border-radius:6px;}
+  .row .del:hover{color:var(--stamp-red); background:rgba(161,61,61,0.08);}
+  .tag-edit-popover{margin-top:7px; display:flex; flex-wrap:wrap; gap:5px; padding:8px 10px; background:#fff; border:1px solid var(--paper-line); border-radius:9px;}
+  .empty{padding:34px 18px 40px; text-align:center; color:var(--muted); font-size:14px;}
+  .empty .glyph{font-size:26px; display:block; margin-bottom:8px; opacity:.6;}
+
+  footer{text-align:center; margin-top:26px; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--muted); letter-spacing:.05em;}
+
+  .toast{
+    position:fixed; left:50%; bottom:76px;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:var(--paper); padding:10px 18px; border-radius:10px;
+    font-size:13px; box-shadow:var(--shadow); opacity:0; pointer-events:none;
+    transition:opacity .2s ease, transform .2s ease; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  @media (min-width:1025px){ .toast{bottom:24px;} }
+
+  @media (prefers-reduced-motion: reduce){
+    .icon-rail__btn,
+    .icon-rail__label,
+    .week-planner__progress-fill,
+    .week-planner__day-btn,
+    .week-planner__item,
+    .week-planner__checkmark,
+    .week-planner__session-title,
+    .week-planner__add-btn,
+    .week-planner__link-btn,
+    .view-section.active{
+      transition:none !important;
+      animation:none !important;
+    }
+    .icon-rail__btn:active{transform:none;}
+  }
+</style>
+<!-- Firebase (giữ nguyên cấu hình đồng bộ dữ liệu hiện có) -->
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- ICON RAIL NAVIGATION -->
+  <nav class="icon-rail" aria-label="Thanh điều hướng nhanh Sổ Quỹ">
+    <ul class="icon-rail__list" role="list" id="iconRailList">
+      <li class="icon-rail__item">
+        <button type="button" class="icon-rail__btn is-active" data-rail-view="main" aria-current="page" aria-label="Sổ ghi &amp; Biểu đồ" aria-describedby="tip-main">
+          <span class="icon-rail__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+              <path d="M8 7h8M8 11h5"/>
+            </svg>
+          </span>
+        </button>
+        <span id="tip-main" role="tooltip" class="icon-rail__label">Sổ ghi &amp; Biểu đồ</span>
+      </li>
+
+      <li class="icon-rail__item">
+        <button type="button" class="icon-rail__btn" data-rail-view="monthAnalysis" aria-label="Phân tích tháng" aria-describedby="tip-monthAnalysis">
+          <span class="icon-rail__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"/>
+              <path d="m19 9-5 5-4-4-3 3"/>
+            </svg>
+          </span>
+          <span class="icon-rail__dot" aria-hidden="true"></span>
+        </button>
+        <span id="tip-monthAnalysis" role="tooltip" class="icon-rail__label">Phân tích tháng</span>
+      </li>
+
+      <li class="icon-rail__item">
+        <button type="button" class="icon-rail__btn" data-rail-view="annual" aria-label="Tổng kết năm (1/1)" aria-describedby="tip-annual">
+          <span class="icon-rail__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4" width="18" height="18" rx="2"/>
+              <path d="M16 2v4M8 2v4M3 10h18"/>
+              <path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>
+            </svg>
+          </span>
+        </button>
+        <span id="tip-annual" role="tooltip" class="icon-rail__label">Tổng kết năm (1/1)</span>
+      </li>
+
+      <li class="icon-rail__item">
+        <button type="button" class="icon-rail__btn" data-rail-view="weekPlanner" aria-label="Kế hoạch tuần" aria-describedby="tip-weekPlanner">
+          <span class="icon-rail__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+          </span>
+        </button>
+        <span id="tip-weekPlanner" role="tooltip" class="icon-rail__label">Kế hoạch tuần</span>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="wrap">
+    <!-- THÔNG BÁO TỰ ĐỘNG TỔNG KẾT NĂM VÀO 1/1 HẰNG NĂM -->
+    <div class="ny-banner" id="newYearBanner">
+      <div class="ny-banner-text">
+        <strong id="nyBannerTitle">🎊 Tổng kết năm mới 01/01</strong>
+        <span id="nyBannerSub">Bảng thống kê tổng kết thu chi cả năm đã được lập tự động.</span>
+      </div>
+      <button type="button" class="ny-banner-btn" id="nyJumpBtn">Xem bảng thống kê năm →</button>
+    </div>
+
+    <!-- THÔNG BÁO KHI CÓ THÁNG VỪA KẾT THÚC -->
+    <div class="eom-banner" id="eomBanner">
+      <div class="eom-banner-text">
+        <strong id="eomBannerTitle">📑 Đã kết thúc tháng</strong>
+        <span id="eomBannerSub">Bản phân tích &amp; nhận xét chi tiêu tháng vừa qua đã sẵn sàng.</span>
+      </div>
+      <div class="eom-banner-actions">
+        <button type="button" class="eom-banner-btn" id="eomJumpBtn">Đọc phân tích tháng →</button>
+        <button type="button" class="eom-banner-close" id="eomDismissBtn" title="Ẩn thông báo này">✕</button>
+      </div>
+    </div>
+
+    <!-- PHẦN TRÊN CÙNG: TỔNG THU, TỔNG CHI & SỐ DƯ HIỆN TẠI -->
+    <header class="cover">
+      <div class="cover-top-row">
+        <div class="eyebrow">Sổ quỹ cá nhân</div>
+        <div class="header-quick-links">
+          <button type="button" class="header-quick-link" id="quickToWeekPlannerBtn">📅 Kế hoạch tuần</button>
+          <button type="button" class="header-quick-link" id="quickToAnalysisBtn">🧠 Phân tích tháng</button>
+          <button type="button" class="header-quick-link" id="scrollToAnnualBtn">📊 Tổng kết năm (1/1)</button>
+        </div>
+      </div>
+      <h1>Theo dõi thu chi</h1>
+
+      <div class="top-totals-grid">
+        <div class="top-total-box income-box">
+          <div class="top-total-label">▲ Tổng đã thu (tất cả)</div>
+          <div class="top-total-value">+<span id="totalIncomeValue">0</span><span class="vnd-tag">₫</span></div>
+        </div>
+        <div class="top-total-box expense-box">
+          <div class="top-total-label">▼ Tổng đã chi (tất cả)</div>
+          <div class="top-total-value">−<span id="totalExpenseValue">0</span><span class="vnd-tag">₫</span></div>
+        </div>
+      </div>
+
+      <div class="balance-block">
+        <div>
+          <div class="balance-label">Số dư hiện tại</div>
+          <div class="balance-figure"><span id="balanceValue">0</span><span class="vnd">₫</span></div>
+        </div>
+        <div class="seal" id="lastUpdate">Chưa có giao dịch nào</div>
+      </div>
+
+      <div class="sync-row">
+        <span class="sync-status off" id="syncStatus"><span class="led"></span><span id="syncStatusText">Chỉ lưu trên máy này</span></span>
+        <button class="sync-btn" id="syncToggleBtn">🔄 Đồng bộ thiết bị</button>
+      </div>
+    </header>
+
+    <div class="sync-panel" id="syncPanel">
+      <div id="syncDisconnectedView">
+        <h3>Đồng bộ nhiều thiết bị</h3>
+        <p>Nhập một <strong>mã đồng bộ</strong> (tự đặt, ví dụ <em>giadinh-nguyen-2026</em>) trên tất cả các thiết bị bạn muốn dùng chung — điện thoại, máy tính... Ai biết mã này cũng xem/sửa được dữ liệu, nên hãy đặt mã khó đoán và chỉ chia sẻ với người bạn tin tưởng.</p>
+        <div class="setup-form">
+          <input type="text" id="syncCodeInput" placeholder="Nhập mã đồng bộ...">
+          <button class="btn-setup" id="syncConnectBtn">Kết nối</button>
+        </div>
+      </div>
+      <div id="syncConnectedView" style="display:none;">
+        <h3>Đang đồng bộ</h3>
+        <div class="sync-connected-box">
+          <span class="code">Mã: <span id="syncCodeDisplay"></span></span>
+          <button id="syncDisconnectBtn">Ngắt kết nối</button>
+        </div>
+        <p>Mở cùng mã này trên thiết bị khác để thấy số liệu giống nhau, cập nhật gần như ngay lập tức.</p>
+      </div>
+    </div>
+
+    <div class="setup" id="setupBox">
+      <p>Đây là lần đầu bạn dùng sổ quỹ này — nhập số tiền đang có để bắt đầu theo dõi.</p>
+      <div class="setup-form">
+        <input type="text" class="amount-input" id="setupAmount" placeholder="Ví dụ: 2,000,000" inputmode="numeric">
+        <button class="btn-setup" id="setupBtn" style="width:auto;">Bắt đầu</button>
+      </div>
+    </div>
+
+    <!-- THANH CHUYỂN QUA CHUYỂN LẠI GIỮA CÁC MỤC RIÊNG -->
+    <nav class="section-nav-bar" aria-label="Chuyển đổi mục hiển thị">
+      <button type="button" class="section-tab-btn active" data-view="main" id="tabBtnMain">
+        <span>📒 Sổ ghi &amp; Biểu đồ</span>
+      </button>
+      <button type="button" class="section-tab-btn" data-view="monthAnalysis" id="tabBtnMonthAnalysis">
+        <span>🧠 Phân tích tháng</span>
+        <span class="tab-pill-badge" id="tabAnalysisBadge">Mới</span>
+      </button>
+      <button type="button" class="section-tab-btn" data-view="annual" id="tabBtnAnnual">
+        <span>📊 Tổng kết năm</span>
+      </button>
+      <button type="button" class="section-tab-btn" data-view="weekPlanner" id="tabBtnWeekPlanner">
+        <span>📅 Kế hoạch tuần</span>
+      </button>
+    </nav>
+
+    <!-- =====================================================================
+         MỤC 1: SỔ GHI THU CHI, GIỚI HẠN THÁNG, BIỂU ĐỒ, BẢNG SO SÁNH & LỊCH SỬ
+         ===================================================================== -->
+    <section class="view-section active" id="viewMain">
+      <div class="format-bar">
+        <div class="format-bar-info">
+          <span class="format-bar-title">Hiển thị dấu phẩy khi nhập số tiền</span>
+          <span class="format-bar-sub" id="commaExampleText">Ví dụ: 1,500,000 ₫ (dễ đọc hàng nghìn, triệu)</span>
+        </div>
+        <label class="toggle-pill" for="commaToggle">
+          <input type="checkbox" id="commaToggle" checked>
+          <span class="toggle-track"></span>
+          <span class="toggle-state-text" id="commaToggleLabel">Đang bật (1,000)</span>
+        </label>
+      </div>
+
+      <div class="panels">
+        <div class="panel expense">
+          <div class="panel-title"><span class="dot"></span> Ghi khoản chi</div>
+          <div class="field">
+            <label for="expenseName">Tên khoản chi</label>
+            <input type="text" id="expenseName" placeholder="Ví dụ: Cơm trưa, mua sách...">
+          </div>
+          <div class="field">
+            <label>Gán nhãn phân loại</label>
+            <div class="tag-picker" id="expenseTagPicker"></div>
+            <div class="custom-tag-creator" id="expenseCustomTagBox">
+              <input type="text" id="expenseCustomTagInput" placeholder="Tên nhãn mới (vd: Sức khỏe)...">
+              <button type="button" id="expenseCustomTagAddBtn">Thêm</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="expenseAmount">Số tiền</label>
+            <input type="text" class="amount-input" id="expenseAmount" placeholder="0" inputmode="numeric">
+            <div class="quick-chips" data-target="expenseAmount">
+              <button type="button" class="chip-btn" data-val="50000">+50,000</button>
+              <button type="button" class="chip-btn" data-val="100000">+100,000</button>
+              <button type="button" class="chip-btn" data-val="200000">+200,000</button>
+              <button type="button" class="chip-btn" data-val="500000">+500,000</button>
+            </div>
+          </div>
+          <button class="btn-expense" id="expenseBtn">− Trừ khoản chi</button>
+        </div>
+
+        <div class="panel income">
+          <div class="panel-title"><span class="dot"></span> Thêm tiền vào</div>
+          <div class="field">
+            <label for="incomeName">Nguồn tiền (không bắt buộc)</label>
+            <input type="text" id="incomeName" placeholder="Ví dụ: Lương, học bổng, được cho...">
+          </div>
+          <div class="field">
+            <label>Gán nhãn phân loại</label>
+            <div class="tag-picker" id="incomeTagPicker"></div>
+            <div class="custom-tag-creator" id="incomeCustomTagBox">
+              <input type="text" id="incomeCustomTagInput" placeholder="Tên nhãn mới (vd: Thưởng)...">
+              <button type="button" id="incomeCustomTagAddBtn">Thêm</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="incomeAmount">Số tiền</label>
+            <input type="text" class="amount-input" id="incomeAmount" placeholder="0" inputmode="numeric">
+            <div class="quick-chips" data-target="incomeAmount">
+              <button type="button" class="chip-btn" data-val="100000">+100,000</button>
+              <button type="button" class="chip-btn" data-val="500000">+500,000</button>
+              <button type="button" class="chip-btn" data-val="1000000">+1,000,000</button>
+              <button type="button" class="chip-btn" data-val="5000000">+5,000,000</button>
+            </div>
+          </div>
+          <button class="btn-income" id="incomeBtn">+ Cộng tiền vào</button>
+        </div>
+      </div>
+
+      <div class="budget-card">
+        <div class="budget-head">
+          <h3>Giới hạn chi tiêu hàng tháng</h3>
+          <div class="budget-actions">
+            <button class="budget-clear-btn" id="budgetClearBtn" style="display:none;">Xóa giới hạn</button>
+            <button class="budget-edit-btn" id="budgetEditBtn">Đặt / Sửa</button>
+          </div>
+        </div>
+        <div class="budget-set" id="budgetSetForm" style="display:none;">
+          <input type="text" class="amount-input" id="budgetLimitInput" placeholder="Ví dụ: 5,000,000" inputmode="numeric">
+          <button class="btn-setup" id="budgetSaveBtn">Lưu giới hạn</button>
+        </div>
+        <div id="budgetDisplayNoLimit" class="budget-empty">Bạn chưa đặt giới hạn chi tiêu hàng tháng. Bấm "Đặt / Sửa" để nhập mức trần chi tiêu mỗi tháng.</div>
+        <div id="budgetDisplay" style="display:none;">
+          <div class="budget-row">
+            <span id="budgetMonthLabel">Đã chi tháng này</span>
+            <span id="budgetSpentValue">0 ₫</span>
+          </div>
+          <div class="budget-bar"><div class="budget-bar-fill" id="budgetBarFill"></div></div>
+          <div class="budget-row small">
+            <span id="budgetLimitText">Giới hạn: 0 ₫</span>
+            <span id="budgetRemainingText">Còn lại: 0 ₫</span>
+          </div>
+          <div class="budget-alert-banner" id="budgetAlertBanner"></div>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-head">
+          <div class="chart-title-wrap">
+            <h2>Biểu đồ đường Thu &amp; Chi</h2>
+            <span class="chart-subtitle" id="chartSubtitle">Chi tiết từng ngày trong tháng đang chọn</span>
+          </div>
+          <div class="chart-controls">
+            <div class="month-nav-group" id="chartMonthNavGroup">
+              <button type="button" class="month-nav-btn" id="chartPrevMonthBtn" title="Tháng trước">◀</button>
+              <select class="chart-month-select" id="chartMonthSelect" aria-label="Chọn tháng hiển thị biểu đồ"></select>
+              <button type="button" class="month-nav-btn" id="chartNextMonthBtn" title="Tháng sau">▶</button>
+            </div>
+            <div class="seg-group">
+              <button type="button" class="seg-btn active" id="chartModeSingleMonthBtn">Từng tháng</button>
+              <button type="button" class="seg-btn" id="chartModeAllMonthsBtn">Tất cả tháng</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-month-summary" id="chartMonthSummary">
+          <div class="cms-item">
+            <span class="cms-label" id="cmsIncomeLabel">Tổng thu tháng</span>
+            <span class="cms-val in" id="cmsIncomeVal">+0 ₫</span>
+          </div>
+          <div class="cms-item">
+            <span class="cms-label" id="cmsExpenseLabel">Tổng chi tháng</span>
+            <span class="cms-val out" id="cmsExpenseVal">−0 ₫</span>
+          </div>
+          <div class="cms-item">
+            <span class="cms-label">Chênh lệch tháng</span>
+            <span class="cms-val" id="cmsNetVal">0 ₫</span>
+          </div>
+        </div>
+
+        <div class="chart-legend">
+          <div class="legend-left">
+            <span class="legend-item"><span class="legend-dot" style="background:var(--stamp-green);"></span> Tổng Thu</span>
+            <span class="legend-item"><span class="legend-dot" style="background:var(--stamp-red);"></span> Tổng Chi</span>
+            <span class="legend-item" id="legendLimitItem" style="display:none;"><span class="legend-line-dash"></span> Giới hạn chi/tháng</span>
+          </div>
+          <span class="hover-hint">Di chuột vào đường để xem thông số</span>
+        </div>
+
+        <div class="chart-canvas-wrap" id="chartWrap">
+          <canvas id="trendCanvas"></canvas>
+          <div class="chart-tooltip" id="chartTooltip"></div>
+        </div>
+      </div>
+
+      <div class="monthly-card">
+        <div class="monthly-head">
+          <h2>Bảng so sánh Thu &amp; Chi theo từng tháng</h2>
+          <span class="monthly-sub">Chênh lệch % so với tháng trước · Bấm "Phân tích" để đọc nhận xét tháng</span>
+        </div>
+        <div class="monthly-table-wrap">
+          <table class="monthly-table">
+            <thead>
+              <tr>
+                <th>Tháng</th>
+                <th class="num">Tổng Thu</th>
+                <th class="num">Tổng Chi</th>
+                <th class="num">So với tháng trước (%)</th>
+                <th class="num">Chênh lệch Thu−Chi</th>
+                <th class="num">Giới hạn</th>
+                <th class="num">Nhận xét</th>
+              </tr>
+            </thead>
+            <tbody id="monthlyTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ledger">
+        <div class="ledger-head">
+          <h2>Lịch sử giao dịch</h2>
+          <div class="ledger-tools">
+            <select class="ledger-filter-select" id="ledgerTagFilter" aria-label="Lọc theo nhãn">
+              <option value="all">Tất cả nhãn</option>
+            </select>
+            <select class="ledger-filter-select" id="ledgerMonthFilter" aria-label="Lọc theo tháng">
+              <option value="all">Tất cả các tháng</option>
+            </select>
+            <span class="ledger-count" id="txCount">0 mục</span>
+          </div>
+        </div>
+        <div class="ledger-filtered-bar" id="ledgerFilteredBar">
+          <span id="ledgerFilterSummaryText">Đang lọc</span>
+          <span id="ledgerFilterTotalsText"></span>
+        </div>
+        <ul class="rows" id="rows"></ul>
+        <div class="empty" id="emptyState">
+          <span class="glyph">✦</span>
+          Chưa có giao dịch nào được ghi lại.
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MỤC 2: PHÂN TÍCH KẾT THÚC THÁNG
+         ===================================================================== -->
+    <section class="view-section" id="viewMonthAnalysis">
+      <div class="analysis-card">
+        <div class="analysis-head">
+          <div class="analysis-title-block">
+            <div class="analysis-title-row">
+              <h2>Phân tích kết thúc tháng</h2>
+              <span class="month-status-pill closed" id="analysisMonthStatusPill">✓ Đã kết thúc tháng</span>
+            </div>
+            <span class="analysis-sub" id="analysisSubtitle">Bản nhận xét tự động dựa trên dữ liệu thu, chi và nhãn phân loại trong tháng</span>
+          </div>
+
+          <div class="analysis-nav-controls">
+            <div class="month-nav-group">
+              <button type="button" class="month-nav-btn" id="analysisPrevMonthBtn" title="Chuyển sang tháng trước">◀ Tháng trước</button>
+              <select class="chart-month-select" id="analysisMonthSelect" aria-label="Chọn tháng cần phân tích"></select>
+              <button type="button" class="month-nav-btn" id="analysisNextMonthBtn" title="Chuyển sang tháng sau">Tháng sau ▶</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="analysis-body">
+          <div class="analysis-kpis">
+            <div class="akpi">
+              <div class="akpi-label">Tổng Thu tháng</div>
+              <div class="akpi-val in" id="anKpiIncome">+0 ₫</div>
+              <div class="akpi-sub" id="anKpiIncomeMoM">So với tháng trước: —</div>
+            </div>
+            <div class="akpi">
+              <div class="akpi-label">Tổng Chi tháng</div>
+              <div class="akpi-val out" id="anKpiExpense">−0 ₫</div>
+              <div class="akpi-sub" id="anKpiExpenseMoM">So với tháng trước: —</div>
+            </div>
+            <div class="akpi">
+              <div class="akpi-label">Tích lũy / Chênh lệch</div>
+              <div class="akpi-val" id="anKpiNet">0 ₫</div>
+              <div class="akpi-sub" id="anKpiSaveRate">Tỷ lệ giữ lại: —</div>
+            </div>
+            <div class="akpi">
+              <div class="akpi-label">Nhãn chi cao nhất</div>
+              <div class="akpi-val" id="anKpiTopTag" style="font-size:13.5px;">—</div>
+              <div class="akpi-sub" id="anKpiTopTagShare">Chiếm tỷ trọng: —</div>
+            </div>
+          </div>
+
+          <div class="verdict-box neutral" id="anVerdictBox">
+            <div>
+              <div class="verdict-label" id="anVerdictCategory">Đánh giá tổng kết tháng</div>
+              <div class="verdict-headline" id="anVerdictHeadline">Đang tổng hợp dữ liệu...</div>
+            </div>
+          </div>
+
+          <div class="narrative-grid" id="anNarrativeContainer"></div>
+
+          <div class="analysis-footer-bar">
+            <div class="analysis-footer-btns">
+              <button type="button" class="secondary-action-btn" id="anBackToMainBtn">← Quay lại Sổ ghi &amp; Biểu đồ</button>
+              <button type="button" class="secondary-action-btn" id="anGoToAnnualBtn">📊 Xem Tổng kết năm →</button>
+            </div>
+            <button type="button" class="btn-setup" id="anCopyTextBtn" style="width:auto;font-size:12.5px;padding:8px 14px;">📋 Sao chép bản phân tích</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MỤC 3: THỐNG KÊ TỔNG KẾT NĂM (1/1 HẰNG NĂM)
+         ===================================================================== -->
+    <section class="view-section" id="viewAnnual">
+      <div class="annual-card" id="annualSummaryCard">
+        <div class="annual-head">
+          <div class="annual-title-group">
+            <div class="annual-title-row">
+              <h2>Thống kê tổng kết năm</h2>
+              <span class="annual-badge" id="annualAutoBadge">Tổng kết 01/01 hằng năm</span>
+            </div>
+            <span class="annual-sub" id="annualSubtitle">Tổng hợp số liệu cả năm theo nhãn phân loại và từng tháng</span>
+          </div>
+          <div class="annual-controls">
+            <select class="annual-year-select" id="annualYearSelect" aria-label="Chọn năm thống kê"></select>
+          </div>
+        </div>
+
+        <div class="annual-body">
+          <div class="annual-kpis">
+            <div class="akpi">
+              <div class="akpi-label">Tổng Thu cả năm</div>
+              <div class="akpi-val in" id="annualTotalIncome">+0 ₫</div>
+              <div class="akpi-sub" id="annualIncomeYoY">So với năm trước: —</div>
+            </div>
+            <div class="akpi">
+              <div class="akpi-label">Tổng Chi cả năm</div>
+              <div class="akpi-val out" id="annualTotalExpense">−0 ₫</div>
+              <div class="akpi-sub" id="annualExpenseYoY">So với năm trước: —</div>
+            </div>
+            <div class="akpi">
+              <div class="akpi-label">Chênh lệch ròng năm</div>
+              <div class="akpi-val" id="annualNetVal">0 ₫</div>
+              <div class="akpi-sub" id="annualSaveRate">Tỷ lệ giữ lại: —</div>
+            </div>
+            <div class="akpi">
+              <div class="akpi-label">Trung bình Chi / tháng</div>
+              <div class="akpi-val" id="annualAvgExpense">0 ₫</div>
+              <div class="akpi-sub" id="annualPeakMonth">Tháng chi cao nhất: —</div>
+            </div>
+          </div>
+
+          <div class="annual-section-title">
+            <span>1. Thống kê theo nhãn phân loại trong năm</span>
+            <span id="annualTagCountNote" style="font-weight:400;color:var(--muted);"></span>
+          </div>
+          <div class="monthly-table-wrap" style="margin-bottom:16px;">
+            <table class="annual-table">
+              <thead>
+                <tr>
+                  <th>Nhãn</th>
+                  <th class="num">Số lần</th>
+                  <th class="num">Tổng Chi</th>
+                  <th class="num">Tỷ trọng Chi (%)</th>
+                  <th class="num">Tổng Thu</th>
+                  <th class="num">Tỷ trọng Thu (%)</th>
+                </tr>
+              </thead>
+              <tbody id="annualCategoryBody"></tbody>
+            </table>
+          </div>
+
+          <div class="annual-section-title">
+            <span>2. Bảng tổng kết 12 tháng trong năm</span>
+            <span style="font-weight:400;color:var(--muted);">Đơn vị: ₫ &amp; %</span>
+          </div>
+          <div class="monthly-table-wrap">
+            <table class="annual-table">
+              <thead>
+                <tr>
+                  <th>Tháng</th>
+                  <th class="num">Tổng Thu</th>
+                  <th class="num">Tổng Chi</th>
+                  <th class="num">Chênh lệch</th>
+                  <th class="num">% Chi vs Tháng trước</th>
+                  <th class="num">Tỷ trọng Chi năm (%)</th>
+                </tr>
+              </thead>
+              <tbody id="annualMonthlyBody"></tbody>
+              <tfoot id="annualMonthlyFoot"></tfoot>
+            </table>
+          </div>
+
+          <div class="analysis-footer-bar">
+            <div class="analysis-footer-btns">
+              <button type="button" class="secondary-action-btn" id="annualBackToMainBtn">← Quay lại Sổ ghi &amp; Biểu đồ</button>
+              <button type="button" class="secondary-action-btn" id="annualGoToAnalysisBtn">🧠 Xem Phân tích từng tháng →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         MỤC 4: WEEK PLANNER (KẾ HOẠCH TUẦN)
+         ===================================================================== -->
+    <section class="view-section" id="viewWeekPlanner">
+      <div class="week-planner-shell">
+        <div class="week-planner" aria-label="Kế hoạch tuần">
+          <header class="week-planner__header">
+            <div>
+              <h2 class="week-planner__title">Kế hoạch tuần</h2>
+              <p class="week-planner__subtitle">Chọn ngày trong tuần và đánh dấu các phiên đã hoàn thành</p>
+            </div>
+            <div class="week-planner__stats" aria-live="polite">
+              <span class="week-planner__counter" id="wpCounter">0/0 phiên</span>
+              <div class="week-planner__progress" aria-hidden="true">
+                <div class="week-planner__progress-fill" id="wpProgressFill"></div>
+              </div>
+            </div>
+          </header>
+
+          <div class="week-planner__days" role="tablist" aria-label="Chọn thứ trong tuần" id="wpDaysTablist"></div>
+
+          <div class="week-planner__panel" role="tabpanel" id="wpDayPanel">
+            <div class="week-planner__day-bar">
+              <span class="week-planner__day-heading" id="wpDayHeading">Thứ Hai</span>
+              <span class="week-planner__ledger-hint" id="wpLedgerHint">Chưa có khoản chi nào vào ngày này</span>
+            </div>
+
+            <ul class="week-planner__list" id="wpSessionList"></ul>
+
+            <form class="week-planner__add-form" id="wpAddForm">
+              <label for="wpNewTitle" class="sr-only">Thêm phiên mới</label>
+              <input id="wpNewTitle" type="text" class="week-planner__input" placeholder="Thêm phiên mới cho ngày này...">
+              <label for="wpNewTime" class="sr-only">Khung giờ</label>
+              <input id="wpNewTime" type="text" class="week-planner__time-input" value="19:00 – 19:45" aria-label="Khung giờ">
+              <button type="submit" class="week-planner__add-btn">+ Thêm</button>
+            </form>
+
+            <div class="week-planner__footer">
+              <button type="button" class="week-planner__link-btn" id="wpBackToMainBtn">← Quay lại Sổ ghi &amp; Biểu đồ</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>Dữ liệu lưu trên trình duyệt của bạn. Bật "Đồng bộ thiết bị" ở trên để dùng chung số liệu trên nhiều máy.</footer>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'so-quy-data-v1';
+  const SYNC_CODE_KEY = 'so-quy-sync-code-v1';
+  const COMMA_PREF_KEY = 'so-quy-comma-format-v1';
+  const EOM_DISMISS_KEY = 'so-quy-eom-dismissed-month-v1';
+
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAma5_BgRJk8pXpDhw6mKum_W2KMyjtIcU",
+    authDomain: "soquy-330a0.firebaseapp.com",
+    projectId: "soquy-330a0",
+    storageBucket: "soquy-330a0.firebasestorage.app",
+    messagingSenderId: "1074989524520",
+    appId: "1:1074989524520:web:c7f58c2c9b910a319c371d"
+  };
+  const SYNC_ENABLED = !!(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+  const SYNC_COLLECTION = 'soQuySync';
+
+  const DEFAULT_TAGS = [
+    { name: 'Ăn uống', icon: '🍜', bg: 'rgba(198, 107, 44, 0.13)', border: 'rgba(198, 107, 44, 0.38)', color: '#8f4312' },
+    { name: 'Học tập', icon: '📚', bg: 'rgba(43, 95, 142, 0.13)', border: 'rgba(43, 95, 142, 0.38)', color: '#1e4a73' },
+    { name: 'Cá nhân', icon: '👤', bg: 'rgba(124, 68, 128, 0.13)', border: 'rgba(124, 68, 128, 0.38)', color: '#5c2d60' },
+    { name: 'Di chuyển', icon: '🛵', bg: 'rgba(38, 122, 114, 0.13)', border: 'rgba(38, 122, 114, 0.38)', color: '#1b5c56' },
+    { name: 'Mua sắm', icon: '🛍️', bg: 'rgba(161, 61, 61, 0.12)', border: 'rgba(161, 61, 61, 0.35)', color: '#872b2b' },
+    { name: 'Hóa đơn', icon: '🏠', bg: 'rgba(148, 114, 44, 0.15)', border: 'rgba(148, 114, 44, 0.4)', color: '#6b4f15' },
+    { name: 'Lương & Thưởng', icon: '💼', bg: 'rgba(47, 107, 79, 0.14)', border: 'rgba(47, 107, 79, 0.38)', color: '#21523b' },
+    { name: 'Khác', icon: '🏷️', bg: 'rgba(110, 104, 84, 0.13)', border: 'rgba(110, 104, 84, 0.35)', color: '#4f4a3a' }
+  ];
+
+  const CUSTOM_TAG_PALETTES = [
+    { bg: 'rgba(65, 105, 90, 0.14)', border: 'rgba(65, 105, 90, 0.38)', color: '#274a3d' },
+    { bg: 'rgba(140, 82, 54, 0.14)', border: 'rgba(140, 82, 54, 0.38)', color: '#693921' },
+    { bg: 'rgba(72, 84, 138, 0.14)', border: 'rgba(72, 84, 138, 0.38)', color: '#313b6e' },
+    { bg: 'rgba(138, 106, 42, 0.15)', border: 'rgba(138, 106, 42, 0.4)', color: '#664c18' }
+  ];
+
+  const WEEKDAYS = [
+    { key: 'mon', shortLabel: 'T2', fullLabel: 'Thứ Hai', jsDay: 1 },
+    { key: 'tue', shortLabel: 'T3', fullLabel: 'Thứ Ba', jsDay: 2 },
+    { key: 'wed', shortLabel: 'T4', fullLabel: 'Thứ Tư', jsDay: 3 },
+    { key: 'thu', shortLabel: 'T5', fullLabel: 'Thứ Năm', jsDay: 4 },
+    { key: 'fri', shortLabel: 'T6', fullLabel: 'Thứ Sáu', jsDay: 5 },
+    { key: 'sat', shortLabel: 'T7', fullLabel: 'Thứ Bảy', jsDay: 6 },
+    { key: 'sun', shortLabel: 'CN', fullLabel: 'Chủ Nhật', jsDay: 0 }
+  ];
+
+  let db = null;
+  let unsubscribe = null;
+  let syncCode = null;
+  let applyingRemote = false;
+  let writeTimer = null;
+
+  let activeView = 'main';
+  let useCommaFormat = localStorage.getItem(COMMA_PREF_KEY) !== 'false';
+  let chartMode = 'singleMonth';
+  let selectedChartMonthKey = getMonthKey(Date.now());
+  let selectedAnalysisMonthKey = null;
+  let selectedLedgerMonth = 'all';
+  let selectedLedgerTag = 'all';
+  let selectedExpenseTag = 'Ăn uống';
+  let selectedIncomeTag = 'Lương & Thưởng';
+  let editingTagTxId = null;
+  let chartPointsCache = [];
+  let hoveredPointIndex = -1;
+  let cachedMonthsAsc = [];
+  let lastGeneratedAnalysisPlainText = '';
+
+  const startupNow = new Date();
+  const isJanFirst = (startupNow.getMonth() === 0 && startupNow.getDate() === 1);
+  let selectedAnnualYear = isJanFirst ? (startupNow.getFullYear() - 1) : startupNow.getFullYear();
+
+  // Week Planner state (mỗi ngày giữ 1 danh sách riêng trong phiên mở)
+  const todayJsDay = startupNow.getDay();
+  let selectedWpDay = (WEEKDAYS.find(d => d.jsDay === todayJsDay) || WEEKDAYS[0]).key;
+  const wpSessionsByDay = {
+    mon: [
+      { id: 'mon-1', title: 'Kiểm tra số dư đầu tuần & đặt hạn mức chi', timeRange: '08:00 – 08:30', category: 'Hóa đơn', completed: false },
+      { id: 'mon-2', title: 'Ghi chép chi tiêu ăn uống trong ngày', timeRange: '12:30 – 13:00', category: 'Ăn uống', completed: false },
+      { id: 'mon-3', title: 'Ôn tập & ghi chú học tập buổi tối', timeRange: '20:00 – 21:00', category: 'Học tập', completed: false }
+    ],
+    tue: [
+      { id: 'tue-1', title: 'Rà soát chi phí di chuyển & gửi xe', timeRange: '08:30 – 09:00', category: 'Di chuyển', completed: false },
+      { id: 'tue-2', title: 'Cập nhật khoản chi cá nhân', timeRange: '18:30 – 19:00', category: 'Cá nhân', completed: false }
+    ],
+    wed: [
+      { id: 'wed-1', title: 'Đối chiếu chi tiêu giữa tuần so với giới hạn tháng', timeRange: '09:00 – 09:30', category: 'Hóa đơn', completed: false },
+      { id: 'wed-2', title: 'Chuẩn bị thực đơn tiết kiệm', timeRange: '17:30 – 18:15', category: 'Ăn uống', completed: false },
+      { id: 'wed-3', title: 'Đọc sách / học kỹ năng mới', timeRange: '20:30 – 21:30', category: 'Học tập', completed: false }
+    ],
+    thu: [
+      { id: 'thu-1', title: 'Kiểm tra hóa đơn điện, nước, mạng', timeRange: '10:00 – 10:30', category: 'Hóa đơn', completed: false },
+      { id: 'thu-2', title: 'Lập danh sách mua sắm thiết yếu', timeRange: '19:00 – 19:30', category: 'Mua sắm', completed: false }
+    ],
+    fri: [
+      { id: 'fri-1', title: 'Cập nhật nguồn thu / lương thưởng nếu có', timeRange: '17:00 – 17:30', category: 'Lương & Thưởng', completed: false },
+      { id: 'fri-2', title: 'Gắn nhãn đầy đủ các giao dịch trong tuần', timeRange: '20:00 – 20:30', category: 'Khác', completed: false }
+    ],
+    sat: [
+      { id: 'sat-1', title: 'Đi chợ / siêu thị theo ngân sách tuần', timeRange: '09:00 – 10:30', category: 'Mua sắm', completed: false },
+      { id: 'sat-2', title: 'Tự học & tổng hợp kiến thức tuần', timeRange: '14:30 – 16:00', category: 'Học tập', completed: false }
+    ],
+    sun: [
+      { id: 'sun-1', title: 'Xem biểu đồ đường Thu & Chi tuần này', timeRange: '10:00 – 10:30', category: 'Cá nhân', completed: false },
+      { id: 'sun-2', title: 'Trích quỹ dự phòng & lập kế hoạch tuần mới', timeRange: '20:00 – 20:45', category: 'Lương & Thưởng', completed: false }
+    ]
+  };
+
+  if(SYNC_ENABLED){
+    try{
+      firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.firestore();
+      db.enablePersistence({ synchronizeTabs: true }).catch(()=>{});
+    }catch(e){
+      console.error('Không khởi tạo được Firebase:', e);
+      db = null;
+    }
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return { initialized:false, balance:0, transactions:[], monthlyLimit:null, customTags:[] };
+      const data = JSON.parse(raw);
+      if(typeof data.balance !== 'number' || !Array.isArray(data.transactions)) throw 0;
+      if(typeof data.monthlyLimit !== 'number') data.monthlyLimit = null;
+      if(!Array.isArray(data.customTags)) data.customTags = [];
+      return data;
+    }catch(e){
+      return { initialized:false, balance:0, transactions:[], monthlyLimit:null, customTags:[] };
+    }
+  }
+
+  let state = load();
+
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function persist(){
+    save();
+    if(db && syncCode && !applyingRemote){
+      clearTimeout(writeTimer);
+      writeTimer = setTimeout(()=>{
+        db.collection(SYNC_COLLECTION).doc(syncCode).set({
+          balance: state.balance,
+          transactions: state.transactions,
+          initialized: state.initialized,
+          monthlyLimit: state.monthlyLimit,
+          customTags: state.customTags || [],
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(err => {
+          console.error('Lỗi đồng bộ:', err);
+          showToast('Không đồng bộ được — kiểm tra kết nối mạng');
+        });
+      }, 250);
+    }
+  }
+
+  function getAllTags(){
+    const list = DEFAULT_TAGS.map(t => ({ ...t }));
+    const seen = new Set(list.map(t => t.name.toLowerCase()));
+    (state.customTags || []).forEach((name, idx) => {
+      const clean = String(name || '').trim();
+      if(clean && !seen.has(clean.toLowerCase())){
+        seen.add(clean.toLowerCase());
+        const pal = CUSTOM_TAG_PALETTES[idx % CUSTOM_TAG_PALETTES.length];
+        list.push({ name: clean, icon: '🔖', ...pal, isCustom: true });
+      }
+    });
+    return list;
+  }
+
+  function getTagMeta(tagName){
+    if(!tagName){
+      return { name: 'Chưa gắn nhãn', icon: '🏷️', bg: 'rgba(138,131,104,0.10)', border: 'rgba(138,131,104,0.38)', color: '#787158', isUnassigned: true };
+    }
+    const all = getAllTags();
+    const found = all.find(t => t.name.toLowerCase() === String(tagName).toLowerCase());
+    if(found) return found;
+    let hash = 0;
+    for(let i = 0; i < tagName.length; i++) hash = tagName.charCodeAt(i) + ((hash << 5) - hash);
+    const pal = CUSTOM_TAG_PALETTES[Math.abs(hash) % CUSTOM_TAG_PALETTES.length];
+    return { name: tagName, icon: '🔖', ...pal };
+  }
+
+  function addCustomTag(rawName, targetType){
+    const clean = String(rawName || '').trim().replace(/\s+/g, ' ');
+    if(!clean){ showToast('Vui lòng nhập tên nhãn'); return; }
+    if(clean.length > 24){ showToast('Tên nhãn tối đa 24 ký tự'); return; }
+    const all = getAllTags();
+    const existing = all.find(t => t.name.toLowerCase() === clean.toLowerCase());
+    if(existing){
+      if(targetType === 'expense') selectedExpenseTag = existing.name;
+      else selectedIncomeTag = existing.name;
+      renderTagPickers();
+      showToast(`Đã chọn nhãn "${existing.name}"`);
+      return;
+    }
+    if(!Array.isArray(state.customTags)) state.customTags = [];
+    state.customTags.push(clean);
+    if(targetType === 'expense') selectedExpenseTag = clean;
+    else selectedIncomeTag = clean;
+    persist();
+    renderTagPickers();
+    syncLedgerTagFilter();
+    showToast(`Đã thêm nhãn "${clean}"`);
+  }
+
+  function formatWithCommas(num){
+    const rounded = Math.abs(Math.round(num));
+    return rounded.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function formatVND(n){
+    const sign = n < 0 ? '−' : '';
+    return sign + formatWithCommas(n);
+  }
+  function formatCompactVND(n){
+    const abs = Math.abs(n);
+    if(abs >= 1000000000) return (n / 1000000000).toFixed(1).replace(/\.0$/, '') + ' tỷ';
+    if(abs >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + ' tr';
+    if(abs >= 1000) return Math.round(n / 1000) + 'k';
+    return Math.round(n).toString();
+  }
+  function formatPctValue(pct){
+    const rounded = Math.round(pct * 10) / 10;
+    return (Number.isInteger(rounded) ? rounded.toString() : rounded.toFixed(1)) + '%';
+  }
+  function calcMoMChange(currVal, prevVal){
+    if(prevVal === null || prevVal === undefined) return { status: 'first', text: 'Kỳ đầu', pct: null };
+    if(prevVal === 0){
+      if(currVal === 0) return { status: 'zero', text: '0%', pct: 0 };
+      return { status: 'new', text: 'Mới phát sinh', pct: null };
+    }
+    const pct = ((currVal - prevVal) / prevVal) * 100;
+    if(Math.abs(pct) < 0.05) return { status: 'zero', text: '0%', pct: 0 };
+    const arrow = pct > 0 ? '▲ +' : '▼ −';
+    return { status: pct > 0 ? 'up' : 'down', text: arrow + formatPctValue(Math.abs(pct)), pct };
+  }
+  function parseRawDigits(str){
+    const digits = String(str || '').replace(/\D/g, '');
+    return digits ? parseInt(digits, 10) : NaN;
+  }
+  function formatInputString(rawStr){
+    const digits = String(rawStr || '').replace(/\D/g, '');
+    if(!digits) return '';
+    const cleanDigits = digits.replace(/^0+(?=\d)/, '');
+    if(!useCommaFormat) return cleanDigits;
+    return cleanDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function attachCommaInputBehavior(inputEl){
+    inputEl.addEventListener('input', () => {
+      const oldVal = inputEl.value;
+      const selStart = inputEl.selectionStart || oldVal.length;
+      const digitsBeforeCursor = oldVal.slice(0, selStart).replace(/\D/g, '').length;
+      const formatted = formatInputString(oldVal);
+      inputEl.value = formatted;
+      if(digitsBeforeCursor === 0){
+        inputEl.setSelectionRange(0, 0);
+      } else {
+        let count = 0;
+        let newPos = formatted.length;
+        for(let i = 0; i < formatted.length; i++){
+          if(/\d/.test(formatted[i])) count++;
+          if(count === digitsBeforeCursor){ newPos = i + 1; break; }
+        }
+        inputEl.setSelectionRange(newPos, newPos);
+      }
+    });
+  }
+  function getMonthKey(ts){
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  function getPreviousMonthKey(monthKey){
+    const [yStr, mStr] = monthKey.split('-');
+    let y = parseInt(yStr, 10);
+    let m = parseInt(mStr, 10) - 1;
+    if(m < 1){ m = 12; y -= 1; }
+    return `${y}-${String(m).padStart(2, '0')}`;
+  }
+  function formatMonthLabel(monthKey){
+    const [y, m] = monthKey.split('-');
+    return `Tháng ${m}/${y}`;
+  }
+  function formatDate(ts){
+    const d = new Date(ts);
+    return d.toLocaleDateString('vi-VN', {day:'2-digit', month:'2-digit', year:'numeric'}) +
+           ' · ' + d.toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
+  }
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  const el = {
+    newYearBanner: document.getElementById('newYearBanner'),
+    nyBannerTitle: document.getElementById('nyBannerTitle'),
+    nyBannerSub: document.getElementById('nyBannerSub'),
+    nyJumpBtn: document.getElementById('nyJumpBtn'),
+    eomBanner: document.getElementById('eomBanner'),
+    eomBannerTitle: document.getElementById('eomBannerTitle'),
+    eomBannerSub: document.getElementById('eomBannerSub'),
+    eomJumpBtn: document.getElementById('eomJumpBtn'),
+    eomDismissBtn: document.getElementById('eomDismissBtn'),
+    quickToWeekPlannerBtn: document.getElementById('quickToWeekPlannerBtn'),
+    quickToAnalysisBtn: document.getElementById('quickToAnalysisBtn'),
+    scrollToAnnualBtn: document.getElementById('scrollToAnnualBtn'),
+    tabBtnMain: document.getElementById('tabBtnMain'),
+    tabBtnMonthAnalysis: document.getElementById('tabBtnMonthAnalysis'),
+    tabBtnAnnual: document.getElementById('tabBtnAnnual'),
+    tabBtnWeekPlanner: document.getElementById('tabBtnWeekPlanner'),
+    tabAnalysisBadge: document.getElementById('tabAnalysisBadge'),
+    tipMonthAnalysis: document.getElementById('tip-monthAnalysis'),
+    viewMain: document.getElementById('viewMain'),
+    viewMonthAnalysis: document.getElementById('viewMonthAnalysis'),
+    viewAnnual: document.getElementById('viewAnnual'),
+    viewWeekPlanner: document.getElementById('viewWeekPlanner'),
+    balanceValue: document.getElementById('balanceValue'),
+    lastUpdate: document.getElementById('lastUpdate'),
+    setupBox: document.getElementById('setupBox'),
+    setupAmount: document.getElementById('setupAmount'),
+    setupBtn: document.getElementById('setupBtn'),
+    commaToggle: document.getElementById('commaToggle'),
+    commaToggleLabel: document.getElementById('commaToggleLabel'),
+    commaExampleText: document.getElementById('commaExampleText'),
+    expenseName: document.getElementById('expenseName'),
+    expenseTagPicker: document.getElementById('expenseTagPicker'),
+    expenseCustomTagBox: document.getElementById('expenseCustomTagBox'),
+    expenseCustomTagInput: document.getElementById('expenseCustomTagInput'),
+    expenseCustomTagAddBtn: document.getElementById('expenseCustomTagAddBtn'),
+    expenseAmount: document.getElementById('expenseAmount'),
+    expenseBtn: document.getElementById('expenseBtn'),
+    incomeName: document.getElementById('incomeName'),
+    incomeTagPicker: document.getElementById('incomeTagPicker'),
+    incomeCustomTagBox: document.getElementById('incomeCustomTagBox'),
+    incomeCustomTagInput: document.getElementById('incomeCustomTagInput'),
+    incomeCustomTagAddBtn: document.getElementById('incomeCustomTagAddBtn'),
+    incomeAmount: document.getElementById('incomeAmount'),
+    incomeBtn: document.getElementById('incomeBtn'),
+    rows: document.getElementById('rows'),
+    emptyState: document.getElementById('emptyState'),
+    txCount: document.getElementById('txCount'),
+    toast: document.getElementById('toast'),
+    syncStatus: document.getElementById('syncStatus'),
+    syncStatusText: document.getElementById('syncStatusText'),
+    syncToggleBtn: document.getElementById('syncToggleBtn'),
+    syncPanel: document.getElementById('syncPanel'),
+    syncDisconnectedView: document.getElementById('syncDisconnectedView'),
+    syncConnectedView: document.getElementById('syncConnectedView'),
+    syncCodeInput: document.getElementById('syncCodeInput'),
+    syncConnectBtn: document.getElementById('syncConnectBtn'),
+    syncCodeDisplay: document.getElementById('syncCodeDisplay'),
+    syncDisconnectBtn: document.getElementById('syncDisconnectBtn'),
+    totalExpenseValue: document.getElementById('totalExpenseValue'),
+    totalIncomeValue: document.getElementById('totalIncomeValue'),
+    budgetEditBtn: document.getElementById('budgetEditBtn'),
+    budgetClearBtn: document.getElementById('budgetClearBtn'),
+    budgetSetForm: document.getElementById('budgetSetForm'),
+    budgetLimitInput: document.getElementById('budgetLimitInput'),
+    budgetSaveBtn: document.getElementById('budgetSaveBtn'),
+    budgetDisplayNoLimit: document.getElementById('budgetDisplayNoLimit'),
+    budgetDisplay: document.getElementById('budgetDisplay'),
+    budgetMonthLabel: document.getElementById('budgetMonthLabel'),
+    budgetSpentValue: document.getElementById('budgetSpentValue'),
+    budgetBarFill: document.getElementById('budgetBarFill'),
+    budgetLimitText: document.getElementById('budgetLimitText'),
+    budgetRemainingText: document.getElementById('budgetRemainingText'),
+    budgetAlertBanner: document.getElementById('budgetAlertBanner'),
+    monthlyTableBody: document.getElementById('monthlyTableBody'),
+    analysisMonthStatusPill: document.getElementById('analysisMonthStatusPill'),
+    analysisSubtitle: document.getElementById('analysisSubtitle'),
+    analysisPrevMonthBtn: document.getElementById('analysisPrevMonthBtn'),
+    analysisMonthSelect: document.getElementById('analysisMonthSelect'),
+    analysisNextMonthBtn: document.getElementById('analysisNextMonthBtn'),
+    anKpiIncome: document.getElementById('anKpiIncome'),
+    anKpiIncomeMoM: document.getElementById('anKpiIncomeMoM'),
+    anKpiExpense: document.getElementById('anKpiExpense'),
+    anKpiExpenseMoM: document.getElementById('anKpiExpenseMoM'),
+    anKpiNet: document.getElementById('anKpiNet'),
+    anKpiSaveRate: document.getElementById('anKpiSaveRate'),
+    anKpiTopTag: document.getElementById('anKpiTopTag'),
+    anKpiTopTagShare: document.getElementById('anKpiTopTagShare'),
+    anVerdictBox: document.getElementById('anVerdictBox'),
+    anVerdictCategory: document.getElementById('anVerdictCategory'),
+    anVerdictHeadline: document.getElementById('anVerdictHeadline'),
+    anNarrativeContainer: document.getElementById('anNarrativeContainer'),
+    anBackToMainBtn: document.getElementById('anBackToMainBtn'),
+    anGoToAnnualBtn: document.getElementById('anGoToAnnualBtn'),
+    anCopyTextBtn: document.getElementById('anCopyTextBtn'),
+    annualAutoBadge: document.getElementById('annualAutoBadge'),
+    annualSubtitle: document.getElementById('annualSubtitle'),
+    annualYearSelect: document.getElementById('annualYearSelect'),
+    annualTotalIncome: document.getElementById('annualTotalIncome'),
+    annualIncomeYoY: document.getElementById('annualIncomeYoY'),
+    annualTotalExpense: document.getElementById('annualTotalExpense'),
+    annualExpenseYoY: document.getElementById('annualExpenseYoY'),
+    annualNetVal: document.getElementById('annualNetVal'),
+    annualSaveRate: document.getElementById('annualSaveRate'),
+    annualAvgExpense: document.getElementById('annualAvgExpense'),
+    annualPeakMonth: document.getElementById('annualPeakMonth'),
+    annualTagCountNote: document.getElementById('annualTagCountNote'),
+    annualCategoryBody: document.getElementById('annualCategoryBody'),
+    annualMonthlyBody: document.getElementById('annualMonthlyBody'),
+    annualMonthlyFoot: document.getElementById('annualMonthlyFoot'),
+    annualBackToMainBtn: document.getElementById('annualBackToMainBtn'),
+    annualGoToAnalysisBtn: document.getElementById('annualGoToAnalysisBtn'),
+    ledgerTagFilter: document.getElementById('ledgerTagFilter'),
+    ledgerMonthFilter: document.getElementById('ledgerMonthFilter'),
+    ledgerFilteredBar: document.getElementById('ledgerFilteredBar'),
+    ledgerFilterSummaryText: document.getElementById('ledgerFilterSummaryText'),
+    ledgerFilterTotalsText: document.getElementById('ledgerFilterTotalsText'),
+    chartSubtitle: document.getElementById('chartSubtitle'),
+    chartMonthNavGroup: document.getElementById('chartMonthNavGroup'),
+    chartPrevMonthBtn: document.getElementById('chartPrevMonthBtn'),
+    chartMonthSelect: document.getElementById('chartMonthSelect'),
+    chartNextMonthBtn: document.getElementById('chartNextMonthBtn'),
+    chartModeSingleMonthBtn: document.getElementById('chartModeSingleMonthBtn'),
+    chartModeAllMonthsBtn: document.getElementById('chartModeAllMonthsBtn'),
+    chartMonthSummary: document.getElementById('chartMonthSummary'),
+    cmsIncomeLabel: document.getElementById('cmsIncomeLabel'),
+    cmsIncomeVal: document.getElementById('cmsIncomeVal'),
+    cmsExpenseLabel: document.getElementById('cmsExpenseLabel'),
+    cmsExpenseVal: document.getElementById('cmsExpenseVal'),
+    cmsNetVal: document.getElementById('cmsNetVal'),
+    legendLimitItem: document.getElementById('legendLimitItem'),
+    chartWrap: document.getElementById('chartWrap'),
+    trendCanvas: document.getElementById('trendCanvas'),
+    chartTooltip: document.getElementById('chartTooltip'),
+    // Week Planner Elements
+    wpCounter: document.getElementById('wpCounter'),
+    wpProgressFill: document.getElementById('wpProgressFill'),
+    wpDaysTablist: document.getElementById('wpDaysTablist'),
+    wpDayPanel: document.getElementById('wpDayPanel'),
+    wpDayHeading: document.getElementById('wpDayHeading'),
+    wpLedgerHint: document.getElementById('wpLedgerHint'),
+    wpSessionList: document.getElementById('wpSessionList'),
+    wpAddForm: document.getElementById('wpAddForm'),
+    wpNewTitle: document.getElementById('wpNewTitle'),
+    wpNewTime: document.getElementById('wpNewTime'),
+    wpBackToMainBtn: document.getElementById('wpBackToMainBtn')
+  };
+
+  let toastTimer;
+  function showToast(msg){
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(()=> el.toast.classList.remove('show'), 2200);
+  }
+
+  function refreshAllAmountInputs(){
+    document.querySelectorAll('.amount-input').forEach(inp => {
+      if(inp.value) inp.value = formatInputString(inp.value);
+    });
+    document.querySelectorAll('.chip-btn').forEach(btn => {
+      const val = parseInt(btn.dataset.val, 10);
+      btn.textContent = '+' + (useCommaFormat ? formatWithCommas(val) : val.toString());
+    });
+    el.setupAmount.placeholder = useCommaFormat ? 'Ví dụ: 2,000,000' : 'Ví dụ: 2000000';
+    el.budgetLimitInput.placeholder = useCommaFormat ? 'Ví dụ: 5,000,000' : 'Ví dụ: 5000000';
+    el.commaToggleLabel.textContent = useCommaFormat ? 'Đang bật (1,000)' : 'Đang tắt (1000)';
+    el.commaExampleText.textContent = useCommaFormat
+      ? 'Ví dụ: 1,500,000 ₫ (dễ đọc hàng nghìn, triệu)'
+      : 'Ví dụ: 1500000 ₫ (nhập số liền không dấu phẩy)';
+  }
+
+  function switchView(viewName, options = {}){
+    activeView = viewName;
+    el.viewMain.classList.toggle('active', viewName === 'main');
+    el.viewMonthAnalysis.classList.toggle('active', viewName === 'monthAnalysis');
+    el.viewAnnual.classList.toggle('active', viewName === 'annual');
+    el.viewWeekPlanner.classList.toggle('active', viewName === 'weekPlanner');
+
+    el.tabBtnMain.classList.toggle('active', viewName === 'main');
+    el.tabBtnMonthAnalysis.classList.toggle('active', viewName === 'monthAnalysis');
+    el.tabBtnAnnual.classList.toggle('active', viewName === 'annual');
+    el.tabBtnWeekPlanner.classList.toggle('active', viewName === 'weekPlanner');
+
+    // Sync Icon Rail active state & aria-current
+    document.querySelectorAll('[data-rail-view]').forEach(btn => {
+      const isAct = btn.dataset.railView === viewName;
+      btn.classList.toggle('is-active', isAct);
+      if(isAct) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
+    });
+
+    if(viewName === 'main'){
+      requestAnimationFrame(() => drawLineChart(cachedMonthsAsc));
+    } else if(viewName === 'weekPlanner'){
+      renderWeekPlanner();
+    }
+
+    if(!options.noScroll){
+      const navEl = document.querySelector('.section-nav-bar');
+      if(navEl){
+        const topPos = navEl.getBoundingClientRect().top + window.scrollY - 12;
+        if(window.scrollY > topPos) window.scrollTo({ top: topPos, behavior: 'smooth' });
+      }
+    }
+  }
+
+  // =====================================================================
+  // WEEK PLANNER RENDERING & KEYBOARD NAVIGATION
+  // =====================================================================
+  function renderWeekPlanner(){
+    const dayDef = WEEKDAYS.find(d => d.key === selectedWpDay) || WEEKDAYS[0];
+    const sessions = wpSessionsByDay[selectedWpDay] || [];
+    const doneCount = sessions.filter(s => s.completed).length;
+    const totalCount = sessions.length;
+    const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+
+    el.wpCounter.textContent = `${doneCount}/${totalCount} phiên`;
+    el.wpProgressFill.style.width = `${pct}%`;
+
+    // Render weekday tablist
+    el.wpDaysTablist.innerHTML = '';
+    WEEKDAYS.forEach((d, idx) => {
+      const list = wpSessionsByDay[d.key] || [];
+      const done = list.filter(s => s.completed).length;
+      const isSel = d.key === selectedWpDay;
+      const allDone = list.length > 0 && done === list.length;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('role', 'tab');
+      btn.id = `wp-tab-${d.key}`;
+      btn.setAttribute('aria-selected', String(isSel));
+      btn.setAttribute('aria-controls', 'wpDayPanel');
+      btn.tabIndex = isSel ? 0 : -1;
+      btn.className = 'week-planner__day-btn' + (isSel ? ' is-selected' : '') + (allDone ? ' is-all-done' : '');
+      btn.innerHTML = `<span class="week-planner__day-short">${d.shortLabel}</span><span class="week-planner__day-meta">${done}/${list.length}</span>`;
+      btn.addEventListener('click', () => {
+        selectedWpDay = d.key;
+        renderWeekPlanner();
+      });
+      btn.addEventListener('keydown', e => {
+        let nextIdx = null;
+        if(e.key === 'ArrowRight') nextIdx = (idx + 1) % WEEKDAYS.length;
+        else if(e.key === 'ArrowLeft') nextIdx = (idx - 1 + WEEKDAYS.length) % WEEKDAYS.length;
+        else if(e.key === 'Home') nextIdx = 0;
+        else if(e.key === 'End') nextIdx = WEEKDAYS.length - 1;
+        if(nextIdx !== null){
+          e.preventDefault();
+          selectedWpDay = WEEKDAYS[nextIdx].key;
+          renderWeekPlanner();
+          const nextBtn = document.getElementById(`wp-tab-${selectedWpDay}`);
+          if(nextBtn) nextBtn.focus();
+        }
+      });
+      el.wpDaysTablist.appendChild(btn);
+    });
+
+    el.wpDayPanel.setAttribute('aria-labelledby', `wp-tab-${dayDef.key}`);
+    el.wpDayHeading.textContent = dayDef.fullLabel;
+    el.wpNewTitle.placeholder = `Thêm phiên cho ${dayDef.fullLabel}...`;
+
+    // Real Sổ Quỹ spending summary for this weekday
+    let dayExp = 0;
+    let dayExpCount = 0;
+    state.transactions.forEach(tx => {
+      if(tx.type === 'expense' && new Date(tx.ts).getDay() === dayDef.jsDay){
+        dayExp += tx.amount;
+        dayExpCount += 1;
+      }
+    });
+    if(dayExpCount > 0){
+      el.wpLedgerHint.textContent = `Lịch sử ${dayDef.shortLabel}: ${dayExpCount} khoản chi (−${formatVND(dayExp)} ₫)`;
+    } else if(state.monthlyLimit && state.monthlyLimit > 0){
+      el.wpLedgerHint.textContent = `Hạn mức tháng: ${formatVND(state.monthlyLimit)} ₫`;
+    } else {
+      el.wpLedgerHint.textContent = 'Chưa có khoản chi nào vào ngày này';
+    }
+
+    // Render sessions list
+    el.wpSessionList.innerHTML = '';
+    sessions.forEach(s => {
+      const li = document.createElement('li');
+      li.className = 'week-planner__item' + (s.completed ? ' is-completed' : '');
+      const cbId = `wp-cb-${s.id}`;
+      li.innerHTML = `
+        <label for="${cbId}" class="week-planner__row">
+          <input id="${cbId}" type="checkbox" class="week-planner__checkbox" ${s.completed ? 'checked' : ''}>
+          <span class="week-planner__checkmark" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none">
+              <path d="M3.5 8.5L6.5 11.5L12.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="week-planner__content">
+            <span class="week-planner__session-title">${escapeHtml(s.title)}</span>
+            <span class="week-planner__session-meta">
+              <span>${escapeHtml(s.timeRange)}</span>
+              <span class="week-planner__tag">${escapeHtml(s.category)}</span>
+            </span>
+          </span>
+        </label>
+      `;
+      const cb = li.querySelector('input');
+      cb.addEventListener('change', () => {
+        s.completed = cb.checked;
+        renderWeekPlanner();
+      });
+      el.wpSessionList.appendChild(li);
+    });
+  }
+
+  function renderTagPickers(){
+    const allTags = getAllTags();
+    function buildPicker(containerEl, selectedName, onSelect, customBoxEl){
+      containerEl.innerHTML = '';
+      allTags.forEach(tag => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = selectedName && selectedName.toLowerCase() === tag.name.toLowerCase();
+        btn.className = 'tag-pill' + (isActive ? ' active' : '');
+        btn.innerHTML = `<span>${tag.icon}</span><span>${escapeHtml(tag.name)}</span>`;
+        btn.addEventListener('click', () => {
+          onSelect(isActive ? '' : tag.name);
+          renderTagPickers();
+        });
+        containerEl.appendChild(btn);
+      });
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'tag-pill add-custom-pill';
+      addBtn.textContent = '+ Thêm nhãn';
+      addBtn.addEventListener('click', () => {
+        customBoxEl.classList.toggle('show');
+        if(customBoxEl.classList.contains('show')){
+          const inp = customBoxEl.querySelector('input');
+          if(inp) inp.focus();
+        }
+      });
+      containerEl.appendChild(addBtn);
+    }
+    buildPicker(el.expenseTagPicker, selectedExpenseTag, val => { selectedExpenseTag = val; }, el.expenseCustomTagBox);
+    buildPicker(el.incomeTagPicker, selectedIncomeTag, val => { selectedIncomeTag = val; }, el.incomeCustomTagBox);
+  }
+
+  function computeAnalytics(){
+    const now = new Date();
+    const currentMonthKey = getMonthKey(now.getTime());
+    const currentYear = now.getFullYear();
+    let totalExpense = 0;
+    let totalIncome = 0;
+    const monthMap = new Map();
+    const yearsSet = new Set([currentYear]);
+    if(isJanFirst) yearsSet.add(currentYear - 1);
+
+    monthMap.set(currentMonthKey, { key: currentMonthKey, income: 0, expense: 0, count: 0 });
+    state.transactions.forEach(tx => {
+      const d = new Date(tx.ts);
+      yearsSet.add(d.getFullYear());
+      const mKey = getMonthKey(tx.ts);
+      if(!monthMap.has(mKey)) monthMap.set(mKey, { key: mKey, income: 0, expense: 0, count: 0 });
+      const bucket = monthMap.get(mKey);
+      bucket.count += 1;
+      if(tx.type === 'expense'){ totalExpense += tx.amount; bucket.expense += tx.amount; }
+      else { totalIncome += tx.amount; bucket.income += tx.amount; }
+    });
+
+    const monthsAsc = Array.from(monthMap.values()).sort((a,b) => a.key.localeCompare(b.key));
+    monthsAsc.forEach((m, idx) => {
+      const prev = idx > 0 ? monthsAsc[idx - 1] : null;
+      m.expenseMoM = calcMoMChange(m.expense, prev ? prev.expense : null);
+      m.incomeMoM = calcMoMChange(m.income, prev ? prev.income : null);
+      m.net = m.income - m.expense;
+      m.netRatePct = m.income > 0 ? ((m.net / m.income) * 100) : null;
+    });
+
+    const monthsDesc = monthsAsc.slice().reverse();
+    const currentMonthData = monthMap.get(currentMonthKey) || { key: currentMonthKey, income: 0, expense: 0, count: 0 };
+    const yearsDesc = Array.from(yearsSet).sort((a,b) => b - a);
+    return { totalExpense, totalIncome, currentMonthKey, currentYear, currentMonthExpense: currentMonthData.expense, monthsAsc, monthsDesc, monthMap, yearsDesc };
+  }
+
+  function renderBudget(monthExpense, currentMonthKey){
+    const limit = state.monthlyLimit;
+    el.budgetMonthLabel.textContent = `Đã chi ${formatMonthLabel(currentMonthKey)}`;
+    if(limit === null || limit === undefined || isNaN(limit) || limit <= 0){
+      el.budgetDisplayNoLimit.style.display = 'block';
+      el.budgetDisplay.style.display = 'none';
+      el.budgetClearBtn.style.display = 'none';
+      return;
+    }
+    el.budgetDisplayNoLimit.style.display = 'none';
+    el.budgetDisplay.style.display = 'block';
+    el.budgetClearBtn.style.display = 'inline-block';
+
+    el.budgetSpentValue.textContent = formatVND(monthExpense) + ' ₫';
+    const rawPct = (monthExpense / limit) * 100;
+    el.budgetBarFill.style.width = Math.min(100, rawPct) + '%';
+    el.budgetBarFill.classList.remove('warn', 'over');
+    el.budgetAlertBanner.className = 'budget-alert-banner';
+
+    if(monthExpense > limit){
+      el.budgetBarFill.classList.add('over');
+      el.budgetAlertBanner.classList.add('over');
+      el.budgetAlertBanner.textContent = `⚠ Bạn đã chi vượt giới hạn tháng này ${formatVND(monthExpense - limit)} ₫ (${Math.round(rawPct)}%).`;
+    } else if(rawPct >= 80){
+      el.budgetBarFill.classList.add('warn');
+      el.budgetAlertBanner.classList.add('warn');
+      el.budgetAlertBanner.textContent = `Lưu ý: Bạn đã dùng ${Math.round(rawPct)}% giới hạn chi tiêu tháng này.`;
+    }
+    el.budgetLimitText.textContent = 'Giới hạn: ' + formatVND(limit) + ' ₫';
+    const remaining = limit - monthExpense;
+    el.budgetRemainingText.textContent = remaining >= 0
+      ? 'Còn lại: ' + formatVND(remaining) + ' ₫'
+      : 'Vượt: ' + formatVND(Math.abs(remaining)) + ' ₫';
+  }
+
+  function renderMonthlyTable(monthsDesc, currentMonthKey){
+    const limit = (state.monthlyLimit && state.monthlyLimit > 0) ? state.monthlyLimit : null;
+    el.monthlyTableBody.innerHTML = '';
+    monthsDesc.forEach(m => {
+      const tr = document.createElement('tr');
+      if(selectedChartMonthKey === m.key && chartMode === 'singleMonth') tr.classList.add('selected-month');
+      tr.dataset.month = m.key;
+
+      let expPctClass = 'neutral';
+      if(m.expenseMoM.status === 'down') expPctClass = 'good';
+      else if(m.expenseMoM.status === 'up' || m.expenseMoM.status === 'new') expPctClass = 'bad';
+
+      let incPctClass = 'neutral';
+      if(m.incomeMoM.status === 'up' || m.incomeMoM.status === 'new') incPctClass = 'good';
+      else if(m.incomeMoM.status === 'down') incPctClass = 'bad';
+
+      const compareHtml = `
+        <div><span class="pct-pill ${expPctClass}">Chi: ${m.expenseMoM.text}</span></div>
+        <div style="margin-top:4px;"><span class="pct-pill ${incPctClass}">Thu: ${m.incomeMoM.text}</span></div>
+      `;
+
+      let netSubHtml = '';
+      if(m.netRatePct !== null){
+        const rSign = m.netRatePct > 0 ? '+' : (m.netRatePct < 0 ? '−' : '');
+        netSubHtml = `<span class="sub-pct-line" style="color:${m.net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">(${rSign}${formatPctValue(Math.abs(m.netRatePct))} thu)</span>`;
+      }
+
+      let limitHtml = '<span style="color:var(--muted);font-size:12px;">—</span>';
+      if(limit){
+        const ratio = (m.expense / limit) * 100;
+        if(m.expense > limit) limitHtml = `<span class="limit-pill over">Vượt ${Math.round(ratio)}%</span>`;
+        else if(ratio >= 80) limitHtml = `<span class="limit-pill warn">${Math.round(ratio)}%</span>`;
+        else limitHtml = `<span class="limit-pill ok">${Math.round(ratio)}%</span>`;
+      }
+
+      tr.innerHTML = `
+        <td><strong>${formatMonthLabel(m.key)}</strong>${m.key === currentMonthKey ? '<span class="month-tag">Hiện tại</span>' : ''}</td>
+        <td class="num val-in">+${formatVND(m.income)} ₫</td>
+        <td class="num val-out">−${formatVND(m.expense)} ₫</td>
+        <td class="num">${compareHtml}</td>
+        <td class="num val-net" style="color:${m.net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">
+          ${m.net >= 0 ? '+' : '−'}${formatVND(Math.abs(m.net))} ₫${netSubHtml}
+        </td>
+        <td class="num">${limitHtml}</td>
+        <td class="num"><button type="button" class="analyze-row-btn" data-open-analysis-month="${m.key}">Phân tích →</button></td>
+      `;
+      el.monthlyTableBody.appendChild(tr);
+    });
+  }
+
+  function renderEndOfMonthAnalysis(analytics){
+    const monthsDesc = analytics.monthsDesc;
+    const monthsAsc = analytics.monthsAsc;
+    const currentMonthKey = analytics.currentMonthKey;
+
+    const completedMonthsDesc = monthsDesc.filter(m => m.key < currentMonthKey);
+    if(!selectedAnalysisMonthKey || !analytics.monthMap.has(selectedAnalysisMonthKey)){
+      selectedAnalysisMonthKey = completedMonthsDesc.length > 0 ? completedMonthsDesc[0].key : currentMonthKey;
+    }
+
+    const badgeText = completedMonthsDesc.length > 0 ? `T${completedMonthsDesc[0].key.split('-')[1]}` : 'Hiện tại';
+    el.tabAnalysisBadge.textContent = badgeText;
+    if(el.tipMonthAnalysis) el.tipMonthAnalysis.textContent = `Phân tích tháng · ${badgeText}`;
+
+    const now = new Date();
+    const prevMonthKey = getPreviousMonthKey(currentMonthKey);
+    const prevMonthData = analytics.monthMap.get(prevMonthKey);
+    const dismissedMonth = localStorage.getItem(EOM_DISMISS_KEY);
+    if(now.getDate() <= 7 && prevMonthData && prevMonthData.count > 0 && dismissedMonth !== prevMonthKey){
+      el.eomBanner.classList.add('show');
+      el.eomBannerTitle.textContent = `📑 Đã kết thúc ${formatMonthLabel(prevMonthKey)}`;
+      el.eomBannerSub.textContent = `Tổng chi ${formatVND(prevMonthData.expense)} ₫ · Tổng thu ${formatVND(prevMonthData.income)} ₫ — Bấm để xem bản phân tích tháng vừa qua.`;
+    } else {
+      el.eomBanner.classList.remove('show');
+    }
+
+    el.analysisMonthSelect.innerHTML = '';
+    monthsDesc.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.key;
+      opt.textContent = formatMonthLabel(m.key) + (m.key === currentMonthKey ? ' (Đang diễn ra)' : ' (Đã kết thúc)');
+      el.analysisMonthSelect.appendChild(opt);
+    });
+    el.analysisMonthSelect.value = selectedAnalysisMonthKey;
+
+    const ascIdx = monthsAsc.findIndex(m => m.key === selectedAnalysisMonthKey);
+    el.analysisPrevMonthBtn.disabled = ascIdx <= 0;
+    el.analysisNextMonthBtn.disabled = ascIdx === -1 || ascIdx >= monthsAsc.length - 1;
+
+    const mData = analytics.monthMap.get(selectedAnalysisMonthKey) || {
+      key: selectedAnalysisMonthKey, income: 0, expense: 0, count: 0,
+      expenseMoM: { status:'first', text:'Kỳ đầu', pct:null },
+      incomeMoM: { status:'first', text:'Kỳ đầu', pct:null },
+      net: 0, netRatePct: null
+    };
+    const prevMData = ascIdx > 0 ? monthsAsc[ascIdx - 1] : null;
+    const isOngoing = (selectedAnalysisMonthKey === currentMonthKey);
+    const monthLabel = formatMonthLabel(selectedAnalysisMonthKey);
+
+    if(isOngoing){
+      el.analysisMonthStatusPill.className = 'month-status-pill ongoing';
+      el.analysisMonthStatusPill.textContent = `⏳ Đang diễn ra (đến ${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')})`;
+      el.analysisSubtitle.textContent = `Tổng hợp tạm tính & dự báo nhịp độ chi tiêu của ${monthLabel}`;
+    } else {
+      el.analysisMonthStatusPill.className = 'month-status-pill closed';
+      el.analysisMonthStatusPill.textContent = '✓ Đã kết thúc tháng';
+      el.analysisSubtitle.textContent = `Bản phân tích tổng kết trọn vẹn sau khi khép lại ${monthLabel}`;
+    }
+
+    const monthTxs = state.transactions.filter(tx => getMonthKey(tx.ts) === selectedAnalysisMonthKey);
+    const expenseTxs = monthTxs.filter(tx => tx.type === 'expense');
+    const incomeTxs = monthTxs.filter(tx => tx.type === 'income');
+    const prevMonthTxs = prevMData ? state.transactions.filter(tx => getMonthKey(tx.ts) === prevMData.key) : [];
+
+    const tagExpMap = new Map();
+    expenseTxs.forEach(tx => {
+      const tName = (tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : 'Chưa gắn nhãn';
+      if(!tagExpMap.has(tName)) tagExpMap.set(tName, { name: tName, amount: 0, count: 0 });
+      const b = tagExpMap.get(tName);
+      b.amount += tx.amount;
+      b.count += 1;
+    });
+    const sortedExpTags = Array.from(tagExpMap.values()).sort((a,b) => b.amount - a.amount);
+
+    const prevTagExpMap = new Map();
+    prevMonthTxs.filter(tx => tx.type === 'expense').forEach(tx => {
+      const tName = (tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : 'Chưa gắn nhãn';
+      prevTagExpMap.set(tName, (prevTagExpMap.get(tName) || 0) + tx.amount);
+    });
+
+    el.anKpiIncome.textContent = `+${formatVND(mData.income)} ₫`;
+    el.anKpiIncomeMoM.textContent = `So với tháng trước: ${mData.incomeMoM.text}`;
+    el.anKpiExpense.textContent = `−${formatVND(mData.expense)} ₫`;
+    el.anKpiExpenseMoM.textContent = `So với tháng trước: ${mData.expenseMoM.text}`;
+
+    const net = mData.net;
+    el.anKpiNet.textContent = `${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫`;
+    el.anKpiNet.style.color = net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)';
+    if(mData.netRatePct !== null){
+      const sSign = mData.netRatePct > 0 ? '+' : (mData.netRatePct < 0 ? '−' : '');
+      el.anKpiSaveRate.textContent = `Tỷ lệ giữ lại: ${sSign}${formatPctValue(Math.abs(mData.netRatePct))}`;
+    } else {
+      el.anKpiSaveRate.textContent = 'Tỷ lệ giữ lại: —';
+    }
+
+    if(sortedExpTags.length > 0 && mData.expense > 0){
+      const topT = sortedExpTags[0];
+      const topMeta = getTagMeta(topT.name === 'Chưa gắn nhãn' ? '' : topT.name);
+      const topPct = (topT.amount / mData.expense) * 100;
+      el.anKpiTopTag.textContent = `${topMeta.icon} ${topT.name}`;
+      el.anKpiTopTagShare.textContent = `${formatVND(topT.amount)} ₫ (${formatPctValue(topPct)})`;
+    } else {
+      el.anKpiTopTag.textContent = 'Chưa có khoản chi';
+      el.anKpiTopTagShare.textContent = 'Chiếm tỷ trọng: 0%';
+    }
+
+    if(monthTxs.length === 0){
+      el.anVerdictBox.className = 'verdict-box neutral';
+      el.anVerdictCategory.textContent = `Trạng thái ${monthLabel}`;
+      el.anVerdictHeadline.textContent = `Chưa ghi nhận giao dịch nào trong ${monthLabel}`;
+      el.anNarrativeContainer.innerHTML = `
+        <div class="narrative-block">
+          <div class="narrative-block-title">📝 Ghi chú dữ liệu</div>
+          <p class="narrative-prose">Trong <strong>${monthLabel}</strong> hiện chưa có khoản thu hay khoản chi nào được lưu.</p>
+        </div>`;
+      lastGeneratedAnalysisPlainText = `PHÂN TÍCH ${monthLabel.toUpperCase()}\nChưa có giao dịch nào được ghi nhận.`;
+      return;
+    }
+
+    let verdictClass = 'neutral';
+    let verdictTitle = '';
+    if(mData.income > 0 && net > 0){
+      const saveRate = (net / mData.income) * 100;
+      if(saveRate >= 30){ verdictClass = 'excellent'; verdictTitle = `Rất tích cực — Giữ lại được ${formatPctValue(saveRate)} tổng thu nhập`; }
+      else if(saveRate >= 10){ verdictClass = 'balanced'; verdictTitle = `Cân đối ổn định — Thặng dư ${formatVND(net)} ₫ (${formatPctValue(saveRate)} thu nhập)`; }
+      else { verdictClass = 'balanced'; verdictTitle = `Thu vừa đủ chi — Tích lũy mỏng (${formatPctValue(saveRate)} thu nhập)`; }
+    } else if(mData.income > 0 && net < 0){
+      verdictClass = 'warning'; verdictTitle = `Cảnh báo thâm hụt — Chi vượt Thu ${formatVND(Math.abs(net))} ₫`;
+    } else if(mData.income === 0 && mData.expense > 0){
+      verdictClass = 'warning'; verdictTitle = `Tháng chỉ phát sinh chi tiêu (${formatVND(mData.expense)} ₫), chưa ghi nhận nguồn thu`;
+    } else {
+      verdictClass = 'excellent'; verdictTitle = `Tháng chỉ phát sinh nguồn thu (+${formatVND(mData.income)} ₫), không có khoản chi`;
+    }
+
+    el.anVerdictBox.className = 'verdict-box ' + verdictClass;
+    el.anVerdictCategory.textContent = isOngoing ? `Đánh giá tạm tính ${monthLabel}` : `Tổng kết xếp loại ${monthLabel}`;
+    el.anVerdictHeadline.textContent = verdictTitle;
+
+    const [yStr, mStr] = selectedAnalysisMonthKey.split('-');
+    const daysInMonth = new Date(parseInt(yStr, 10), parseInt(mStr, 10), 0).getDate();
+    const elapsedDays = isOngoing ? Math.max(1, now.getDate()) : daysInMonth;
+    const avgDailyExpense = Math.round(mData.expense / elapsedDays);
+    const avgPerExpenseTx = expenseTxs.length > 0 ? Math.round(mData.expense / expenseTxs.length) : 0;
+
+    let overviewText = (isOngoing
+      ? `Tính đến ngày <strong>${String(now.getDate()).padStart(2,'0')}/${mStr}/${yStr}</strong> (qua <strong>${elapsedDays}/${daysInMonth} ngày</strong> của <strong>${monthLabel}</strong>), `
+      : `Khép lại <strong>${monthLabel}</strong> (trọn vẹn <strong>${daysInMonth} ngày</strong>), `)
+      + `bạn ghi nhận tổng cộng <strong>${monthTxs.length} giao dịch</strong> gồm <strong>${incomeTxs.length} khoản thu</strong> (<strong>+${formatVND(mData.income)} ₫</strong>) và <strong>${expenseTxs.length} khoản chi</strong> (<strong>−${formatVND(mData.expense)} ₫</strong>). `;
+
+    if(net > 0) overviewText += `Thặng dư ròng đạt <strong>+${formatVND(net)} ₫</strong>. `;
+    else if(net < 0) overviewText += `Tổng chi vượt nguồn thu <strong>${formatVND(Math.abs(net))} ₫</strong>. `;
+    if(expenseTxs.length > 0){
+      overviewText += `Trung bình mỗi ngày chi <strong>${formatVND(avgDailyExpense)} ₫/ngày</strong> (bình quân <strong>${formatVND(avgPerExpenseTx)} ₫/lần chi</strong>).`;
+    }
+
+    let momText = !prevMData
+      ? `<strong>${monthLabel}</strong> là kỳ dữ liệu đầu tiên trên sổ quỹ.`
+      : `So với <strong>${formatMonthLabel(prevMData.key)}</strong>, tổng chi biến động <strong>${mData.expenseMoM.text}</strong> và nguồn thu biến động <strong>${mData.incomeMoM.text}</strong>.`;
+
+    let categoryText = sortedExpTags.length === 0
+      ? `Trong <strong>${monthLabel}</strong> không phát sinh khoản chi tiêu nào.`
+      : `Chi tiêu tập trung lớn nhất vào nhãn <strong>${escapeHtml(sortedExpTags[0].name)}</strong> với <strong>${formatVND(sortedExpTags[0].amount)} ₫</strong> (${formatPctValue((sortedExpTags[0].amount / mData.expense) * 100)}).`;
+
+    const tips = [];
+    const limit = (state.monthlyLimit && state.monthlyLimit > 0) ? state.monthlyLimit : null;
+    if(limit){
+      if(mData.expense <= limit) tips.push(`<strong>Tuân thủ tốt hạn mức:</strong> Dùng <strong>${formatPctValue((mData.expense / limit) * 100)}</strong> giới hạn (${formatVND(mData.expense)} ₫ / ${formatVND(limit)} ₫).`);
+      else tips.push(`<strong>Vượt giới hạn chi tiêu:</strong> Đã vượt mức trần <strong>${formatVND(mData.expense - limit)} ₫</strong>.`);
+    } else if(mData.expense > 0){
+      const suggestedCap = Math.max(100000, Math.round((mData.expense * 0.9) / 100000) * 100000);
+      tips.push(`<strong>Gợi ý đặt giới hạn:</strong> Nên đặt trần khoảng <strong>${formatVND(suggestedCap)} ₫/tháng</strong>.`);
+    }
+    if(net > 0){
+      const suggestedSave = Math.round((net * 0.5) / 50000) * 50000;
+      if(suggestedSave >= 50000) tips.push(`<strong>Phát huy thặng dư:</strong> Trích <strong>${formatVND(suggestedSave)} ₫</strong> sang quỹ dự phòng.`);
+    }
+
+    el.anNarrativeContainer.innerHTML = `
+      <div class="narrative-block income-accent"><div class="narrative-block-title">1. Tổng quan Thu – Chi</div><p class="narrative-prose">${overviewText}</p></div>
+      <div class="narrative-block"><div class="narrative-block-title">2. Biến động so với tháng trước (%)</div><p class="narrative-prose">${momText}</p></div>
+      <div class="narrative-block expense-accent"><div class="narrative-block-title">3. Cơ cấu chi tiêu theo nhãn</div><p class="narrative-prose">${categoryText}</p></div>
+      ${tips.length ? `<div class="narrative-block advice-accent"><div class="narrative-block-title">4. Nhận xét &amp; Gợi ý</div><ul class="narrative-list">${tips.map(t => `<li>${t}</li>`).join('')}</ul></div>` : ''}
+    `;
+
+    lastGeneratedAnalysisPlainText = `📊 PHÂN TÍCH ${monthLabel.toUpperCase()} (${verdictTitle})\n• Tổng Thu: +${formatVND(mData.income)} ₫\n• Tổng Chi: −${formatVND(mData.expense)} ₫\n• Chênh lệch: ${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫`;
+  }
+
+  function renderAnnualSummary(analytics){
+    const years = analytics.yearsDesc;
+    el.annualYearSelect.innerHTML = '';
+    years.forEach(y => {
+      const opt = document.createElement('option');
+      opt.value = String(y);
+      opt.textContent = `Năm ${y}` + (y === analytics.currentYear ? ' (Năm nay)' : '');
+      el.annualYearSelect.appendChild(opt);
+    });
+    if(!years.includes(selectedAnnualYear)) selectedAnnualYear = years[0];
+    el.annualYearSelect.value = String(selectedAnnualYear);
+
+    const now = new Date();
+    const isNewYearDay = (now.getMonth() === 0 && now.getDate() === 1);
+    if(isNewYearDay){
+      const recapYear = now.getFullYear() - 1;
+      el.newYearBanner.classList.add('show');
+      el.nyBannerTitle.textContent = `🎊 Chúc mừng năm mới ${now.getFullYear()}! Tổng kết năm ${recapYear}`;
+      el.nyBannerSub.textContent = `Hôm nay là 01/01/${now.getFullYear()} — Bảng thống kê năm ${recapYear} đã sẵn sàng.`;
+      el.annualAutoBadge.textContent = `🎊 Tổng kết chính thức 01/01/${now.getFullYear()}`;
+      el.annualAutoBadge.classList.add('newyear');
+    } else {
+      el.newYearBanner.classList.remove('show');
+      el.annualAutoBadge.textContent = 'Tự động tổng kết vào 01/01 hằng năm';
+      el.annualAutoBadge.classList.remove('newyear');
+    }
+
+    const year = selectedAnnualYear;
+    const prevYear = year - 1;
+    el.annualSubtitle.textContent = `Bảng thống kê chi tiết năm ${year} theo nhãn phân loại và 12 tháng`;
+
+    let yearIncome = 0, yearExpense = 0, prevYearIncome = 0, prevYearExpense = 0, hasPrevYearData = false;
+    const monthlyBuckets = Array.from({ length: 12 }, (_, i) => ({
+      monthNum: i + 1, key: `${year}-${String(i + 1).padStart(2, '0')}`, income: 0, expense: 0, count: 0
+    }));
+    const catMap = new Map();
+
+    state.transactions.forEach(tx => {
+      const d = new Date(tx.ts);
+      const y = d.getFullYear();
+      if(y === prevYear){
+        hasPrevYearData = true;
+        if(tx.type === 'income') prevYearIncome += tx.amount;
+        else prevYearExpense += tx.amount;
+      }
+      if(y === year){
+        const mIdx = d.getMonth();
+        monthlyBuckets[mIdx].count += 1;
+        if(tx.type === 'income'){ yearIncome += tx.amount; monthlyBuckets[mIdx].income += tx.amount; }
+        else { yearExpense += tx.amount; monthlyBuckets[mIdx].expense += tx.amount; }
+        const tagKey = (tx.tag && String(tx.tag).trim()) ? String(tx.tag).trim() : '';
+        if(!catMap.has(tagKey)) catMap.set(tagKey, { tagKey, income: 0, expense: 0, count: 0 });
+        const c = catMap.get(tagKey);
+        c.count += 1;
+        if(tx.type === 'income') c.income += tx.amount;
+        else c.expense += tx.amount;
+      }
+    });
+
+    el.annualTotalIncome.textContent = `+${formatVND(yearIncome)} ₫`;
+    el.annualTotalExpense.textContent = `−${formatVND(yearExpense)} ₫`;
+    const incYoY = calcMoMChange(yearIncome, hasPrevYearData ? prevYearIncome : null);
+    const expYoY = calcMoMChange(yearExpense, hasPrevYearData ? prevYearExpense : null);
+    el.annualIncomeYoY.textContent = hasPrevYearData ? `So với ${prevYear}: ${incYoY.text}` : `Chưa có dữ liệu ${prevYear}`;
+    el.annualExpenseYoY.textContent = hasPrevYearData ? `So với ${prevYear}: ${expYoY.text}` : `Chưa có dữ liệu ${prevYear}`;
+
+    const yearNet = yearIncome - yearExpense;
+    el.annualNetVal.textContent = `${yearNet >= 0 ? '+' : '−'}${formatVND(Math.abs(yearNet))} ₫`;
+    el.annualNetVal.style.color = yearNet >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)';
+    el.annualSaveRate.textContent = yearIncome > 0
+      ? `Cân đối: ${yearNet >= 0 ? '+' : '−'}${formatPctValue(Math.abs((yearNet / yearIncome) * 100))} tổng thu`
+      : 'Tỷ lệ giữ lại: —';
+
+    const activeMonths = monthlyBuckets.filter(b => b.count > 0 || b.expense > 0 || b.income > 0);
+    el.annualAvgExpense.textContent = `${formatVND(Math.round(yearExpense / Math.max(1, activeMonths.length)))} ₫`;
+    const sortedByExp = monthlyBuckets.slice().sort((a,b) => b.expense - a.expense);
+    el.annualPeakMonth.textContent = (sortedByExp[0] && sortedByExp[0].expense > 0)
+      ? `Cao nhất: Tháng ${String(sortedByExp[0].monthNum).padStart(2,'0')} (${formatCompactVND(sortedByExp[0].expense)})`
+      : 'Tháng chi cao nhất: —';
+
+    const catList = Array.from(catMap.values()).sort((a,b) => (b.expense - a.expense) || (b.income - a.income));
+    el.annualTagCountNote.textContent = `${catList.length} nhóm nhãn`;
+    el.annualCategoryBody.innerHTML = '';
+    if(catList.length === 0){
+      el.annualCategoryBody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">Chưa có giao dịch phát sinh trong năm ${year}.</td></tr>`;
+    } else {
+      catList.forEach(item => {
+        const meta = getTagMeta(item.tagKey);
+        const expShare = yearExpense > 0 ? (item.expense / yearExpense) * 100 : 0;
+        const incShare = yearIncome > 0 ? (item.income / yearIncome) * 100 : 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><span class="tx-tag-badge ${meta.isUnassigned ? 'unassigned' : ''}" style="background:${meta.bg};border-color:${meta.border};color:${meta.color};cursor:default;"><span>${meta.icon}</span><span>${escapeHtml(meta.name)}</span></span></td>
+          <td class="num" style="font-family:'IBM Plex Mono',monospace;">${item.count}</td>
+          <td class="num val-out">${item.expense > 0 ? '−' + formatVND(item.expense) + ' ₫' : '0 ₫'}</td>
+          <td class="num" style="font-family:'IBM Plex Mono',monospace;"><span class="cat-bar-bg"><span class="cat-bar-fill" style="width:${Math.min(100, expShare)}%;background:var(--stamp-red);"></span></span>${formatPctValue(expShare)}</td>
+          <td class="num val-in">${item.income > 0 ? '+' + formatVND(item.income) + ' ₫' : '0 ₫'}</td>
+          <td class="num" style="font-family:'IBM Plex Mono',monospace;"><span class="cat-bar-bg"><span class="cat-bar-fill" style="width:${Math.min(100, incShare)}%;background:var(--stamp-green);"></span></span>${formatPctValue(incShare)}</td>
+        `;
+        el.annualCategoryBody.appendChild(tr);
+      });
+    }
+
+    el.annualMonthlyBody.innerHTML = '';
+    monthlyBuckets.forEach((b, idx) => {
+      const prevB = idx > 0 ? monthlyBuckets[idx - 1] : null;
+      const mom = calcMoMChange(b.expense, prevB ? prevB.expense : null);
+      const shareOfYear = yearExpense > 0 ? (b.expense / yearExpense) * 100 : 0;
+      const net = b.income - b.expense;
+      let momClass = 'neutral';
+      if(mom.status === 'down') momClass = 'good';
+      else if(mom.status === 'up' || mom.status === 'new') momClass = 'bad';
+      const tr = document.createElement('tr');
+      tr.style.opacity = (b.count === 0 && b.income === 0 && b.expense === 0) ? '0.58' : '1';
+      tr.innerHTML = `
+        <td><strong>Tháng ${String(b.monthNum).padStart(2,'0')}/${year}</strong></td>
+        <td class="num val-in">+${formatVND(b.income)} ₫</td>
+        <td class="num val-out">−${formatVND(b.expense)} ₫</td>
+        <td class="num val-net" style="color:${net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫</td>
+        <td class="num"><span class="pct-pill ${momClass}">${mom.text}</span></td>
+        <td class="num" style="font-family:'IBM Plex Mono',monospace;">${formatPctValue(shareOfYear)}</td>
+      `;
+      el.annualMonthlyBody.appendChild(tr);
+    });
+
+    el.annualMonthlyFoot.innerHTML = `
+      <tr>
+        <td>TỔNG CỘNG ${year}</td>
+        <td class="num val-in">+${formatVND(yearIncome)} ₫</td>
+        <td class="num val-out">−${formatVND(yearExpense)} ₫</td>
+        <td class="num val-net" style="color:${yearNet >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)'};">${yearNet >= 0 ? '+' : '−'}${formatVND(Math.abs(yearNet))} ₫</td>
+        <td class="num" style="font-family:'IBM Plex Mono',monospace;">${expYoY.text} (YoY)</td>
+        <td class="num" style="font-family:'IBM Plex Mono',monospace;">100%</td>
+      </tr>
+    `;
+  }
+
+  function syncLedgerTagFilter(){
+    const prevVal = selectedLedgerTag;
+    const allTags = getAllTags();
+    el.ledgerTagFilter.innerHTML = '<option value="all">Tất cả nhãn</option><option value="__unassigned__">Chưa gắn nhãn</option>';
+    allTags.forEach(tag => {
+      const opt = document.createElement('option');
+      opt.value = tag.name;
+      opt.textContent = `${tag.icon} ${tag.name}`;
+      el.ledgerTagFilter.appendChild(opt);
+    });
+    if(prevVal === 'all' || prevVal === '__unassigned__' || allTags.some(t => t.name === prevVal)){
+      el.ledgerTagFilter.value = prevVal;
+    } else {
+      selectedLedgerTag = 'all';
+      el.ledgerTagFilter.value = 'all';
+    }
+  }
+
+  function syncMonthSelectors(monthsDesc, monthsAsc, currentMonthKey){
+    const prevLedgerVal = selectedLedgerMonth;
+    el.ledgerMonthFilter.innerHTML = '<option value="all">Tất cả các tháng</option>';
+    monthsDesc.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.key;
+      opt.textContent = formatMonthLabel(m.key) + (m.key === currentMonthKey ? ' (Hiện tại)' : '');
+      el.ledgerMonthFilter.appendChild(opt);
+    });
+    el.ledgerMonthFilter.value = (prevLedgerVal !== 'all' && monthsDesc.some(m => m.key === prevLedgerVal)) ? prevLedgerVal : 'all';
+    selectedLedgerMonth = el.ledgerMonthFilter.value;
+
+    el.chartMonthSelect.innerHTML = '';
+    monthsDesc.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.key;
+      opt.textContent = formatMonthLabel(m.key) + (m.key === currentMonthKey ? ' (Hiện tại)' : '');
+      el.chartMonthSelect.appendChild(opt);
+    });
+    if(monthsDesc.some(m => m.key === selectedChartMonthKey)) el.chartMonthSelect.value = selectedChartMonthKey;
+    else { selectedChartMonthKey = currentMonthKey; el.chartMonthSelect.value = currentMonthKey; }
+
+    const ascIdx = monthsAsc.findIndex(m => m.key === selectedChartMonthKey);
+    el.chartPrevMonthBtn.disabled = ascIdx <= 0;
+    el.chartNextMonthBtn.disabled = ascIdx === -1 || ascIdx >= monthsAsc.length - 1;
+  }
+
+  function updateChartHeaderAndSummary(analytics){
+    if(chartMode === 'singleMonth'){
+      el.chartMonthNavGroup.style.display = 'inline-flex';
+      el.chartMonthSummary.style.display = 'grid';
+      el.chartSubtitle.textContent = `Diễn biến Thu & Chi theo từng ngày của ${formatMonthLabel(selectedChartMonthKey)}`;
+      const mBucket = analytics.monthMap.get(selectedChartMonthKey) || { income: 0, expense: 0 };
+      const net = mBucket.income - mBucket.expense;
+      el.cmsIncomeLabel.textContent = `Thu ${formatMonthLabel(selectedChartMonthKey)}`;
+      el.cmsExpenseLabel.textContent = `Chi ${formatMonthLabel(selectedChartMonthKey)}`;
+      el.cmsIncomeVal.textContent = `+${formatVND(mBucket.income)} ₫`;
+      el.cmsExpenseVal.textContent = `−${formatVND(mBucket.expense)} ₫`;
+      el.cmsNetVal.textContent = `${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫`;
+      el.cmsNetVal.style.color = net >= 0 ? 'var(--stamp-green)' : 'var(--stamp-red)';
+    } else {
+      el.chartMonthNavGroup.style.display = 'none';
+      el.chartMonthSummary.style.display = 'none';
+      el.chartSubtitle.textContent = 'So sánh tổng Thu & Chi qua tất cả các tháng';
+    }
+  }
+
+  function buildChartSeries(monthsAsc){
+    if(chartMode === 'allMonths'){
+      return monthsAsc.map(m => ({
+        label: m.key.split('-')[1] + '/' + m.key.split('-')[0].slice(2),
+        fullLabel: formatMonthLabel(m.key),
+        income: m.income, expense: m.expense,
+        expenseMoMText: m.expenseMoM ? m.expenseMoM.text : null,
+        incomeCount: null, expenseCount: null, cumExpense: null, isFuture: false
+      }));
+    }
+    const [yStr, mStr] = selectedChartMonthKey.split('-');
+    const year = parseInt(yStr, 10);
+    const monthIdx = parseInt(mStr, 10) - 1;
+    const daysInMonth = new Date(year, monthIdx + 1, 0).getDate();
+    const now = new Date();
+    const isCurrentMonth = (now.getFullYear() === year && now.getMonth() === monthIdx);
+    const todayDate = now.getDate();
+
+    const dayBuckets = Array.from({ length: daysInMonth }, (_, i) => ({
+      day: i + 1,
+      label: `${String(i + 1).padStart(2,'0')}/${mStr}`,
+      fullLabel: `Ngày ${String(i + 1).padStart(2,'0')}/${mStr}/${yStr}`,
+      income: 0, expense: 0, incomeCount: 0, expenseCount: 0, cumExpense: 0,
+      isFuture: isCurrentMonth && (i + 1) > todayDate
+    }));
+
+    state.transactions.forEach(tx => {
+      if(getMonthKey(tx.ts) === selectedChartMonthKey){
+        const d = new Date(tx.ts).getDate();
+        if(d >= 1 && d <= dayBuckets.length){
+          if(tx.type === 'income'){ dayBuckets[d - 1].income += tx.amount; dayBuckets[d - 1].incomeCount += 1; }
+          else { dayBuckets[d - 1].expense += tx.amount; dayBuckets[d - 1].expenseCount += 1; }
+        }
+      }
+    });
+
+    let runningExpense = 0;
+    dayBuckets.forEach(b => { runningExpense += b.expense; b.cumExpense = runningExpense; });
+    return dayBuckets;
+  }
+
+  function drawLineChart(monthsAsc){
+    cachedMonthsAsc = monthsAsc;
+    const canvas = el.trendCanvas;
+    const rect = el.chartWrap.getBoundingClientRect();
+    if(rect.width <= 0) return;
+    const width = Math.max(260, Math.floor(rect.width));
+    const height = 255;
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    canvas.style.width = width + 'px';
+    canvas.style.height = height + 'px';
+
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, width, height);
+
+    const series = buildChartSeries(monthsAsc);
+    const showLimitLine = (chartMode === 'allMonths' && state.monthlyLimit && state.monthlyLimit > 0);
+    el.legendLimitItem.style.display = showLimitLine ? 'inline-flex' : 'none';
+
+    const padLeft = 56, padRight = 18, padTop = 20, padBottom = 32;
+    const plotW = width - padLeft - padRight;
+    const plotH = height - padTop - padBottom;
+
+    let maxVal = 0;
+    series.forEach(pt => { if(pt.income > maxVal) maxVal = pt.income; if(pt.expense > maxVal) maxVal = pt.expense; });
+    if(showLimitLine && state.monthlyLimit > maxVal) maxVal = state.monthlyLimit;
+    maxVal = maxVal <= 0 ? 1000000 : maxVal * 1.16;
+
+    ctx.font = '500 10.5px "IBM Plex Mono", monospace';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for(let i = 0; i <= 4; i++){
+      const ratio = i / 4;
+      const y = padTop + plotH - ratio * plotH;
+      ctx.strokeStyle = i === 0 ? '#cfc8b2' : 'rgba(227,221,200,0.75)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(width - padRight, y); ctx.stroke();
+      ctx.fillStyle = '#8a8368';
+      ctx.fillText(formatCompactVND(ratio * maxVal), padLeft - 8, y);
+    }
+
+    if(showLimitLine){
+      const limitY = padTop + plotH - (state.monthlyLimit / maxVal) * plotH;
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = '#b8923f'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(padLeft, limitY); ctx.lineTo(width - padRight, limitY); ctx.stroke(); ctx.restore();
+    }
+
+    const n = series.length;
+    chartPointsCache = series.map((pt, idx) => ({
+      ...pt,
+      x: n === 1 ? padLeft + plotW / 2 : padLeft + (idx / (n - 1)) * plotW,
+      yIncome: padTop + plotH - (pt.income / maxVal) * plotH,
+      yExpense: padTop + plotH - (pt.expense / maxVal) * plotH
+    }));
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = '#8a8368';
+    const step = Math.ceil(n / Math.max(2, Math.floor(plotW / 56)));
+    let lastDrawnX = -999;
+    chartPointsCache.forEach((pt, idx) => {
+      if((idx % step === 0 || idx === n - 1) && pt.x - lastDrawnX >= 42){
+        ctx.fillText(pt.label, pt.x, padTop + plotH + 9);
+        lastDrawnX = pt.x;
+      }
+    });
+
+    const activePoints = chartPointsCache.filter(pt => !pt.isFuture);
+    const pointsToDraw = activePoints.length > 0 ? activePoints : chartPointsCache;
+
+    function renderSeriesLine(keyY, valKey, strokeColor, fillTopColor){
+      if(!pointsToDraw.length) return;
+      if(pointsToDraw.length > 1){
+        const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+        grad.addColorStop(0, fillTopColor); grad.addColorStop(1, 'rgba(251,248,239,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(pointsToDraw[0].x, padTop + plotH);
+        pointsToDraw.forEach(pt => ctx.lineTo(pt.x, pt[keyY]));
+        ctx.lineTo(pointsToDraw[pointsToDraw.length - 1].x, padTop + plotH);
+        ctx.closePath(); ctx.fill();
+
+        ctx.strokeStyle = strokeColor; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.beginPath();
+        pointsToDraw.forEach((pt, i) => i === 0 ? ctx.moveTo(pt.x, pt[keyY]) : ctx.lineTo(pt.x, pt[keyY]));
+        ctx.stroke();
+      }
+      pointsToDraw.forEach(pt => {
+        const hasActivity = pt[valKey] > 0;
+        const r = hasActivity ? (n > 20 ? 3.6 : 4.5) : (n > 20 ? 1.8 : 3);
+        if(hasActivity){ ctx.fillStyle = '#fbf8ef'; ctx.beginPath(); ctx.arc(pt.x, pt[keyY], r + 1.3, 0, Math.PI * 2); ctx.fill(); }
+        ctx.fillStyle = strokeColor; ctx.beginPath(); ctx.arc(pt.x, pt[keyY], r, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    renderSeriesLine('yIncome', 'income', '#2f6b4f', 'rgba(47,107,79,0.16)');
+    renderSeriesLine('yExpense', 'expense', '#a13d3d', 'rgba(161,61,61,0.14)');
+
+    if(hoveredPointIndex >= 0 && hoveredPointIndex < chartPointsCache.length){
+      const hp = chartPointsCache[hoveredPointIndex];
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(27, 58, 47, 0.45)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(hp.x, padTop); ctx.lineTo(hp.x, padTop + plotH); ctx.stroke(); ctx.restore();
+      [{ y: hp.yIncome, color: '#2f6b4f', halo: 'rgba(47, 107, 79, 0.24)' }, { y: hp.yExpense, color: '#a13d3d', halo: 'rgba(161, 61, 61, 0.24)' }].forEach(m => {
+        ctx.fillStyle = m.halo; ctx.beginPath(); ctx.arc(hp.x, m.y, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hp.x, m.y, 5.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = m.color; ctx.beginPath(); ctx.arc(hp.x, m.y, 3.6, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+  }
+
+  function handleChartPointer(clientX){
+    if(!chartPointsCache.length) return;
+    const rect = el.trendCanvas.getBoundingClientRect();
+    const relX = clientX - rect.left;
+    const selectable = chartPointsCache.map((pt, idx) => ({ pt, idx })).filter(item => !item.pt.isFuture);
+    const pool = selectable.length > 0 ? selectable : chartPointsCache.map((pt, idx) => ({ pt, idx }));
+    let closestItem = pool[0], minDist = Math.abs(relX - closestItem.pt.x);
+    for(let i = 1; i < pool.length; i++){
+      const d = Math.abs(relX - pool[i].pt.x);
+      if(d < minDist){ minDist = d; closestItem = pool[i]; }
+    }
+    const closest = closestItem.pt;
+    if(hoveredPointIndex !== closestItem.idx){ hoveredPointIndex = closestItem.idx; drawLineChart(cachedMonthsAsc); }
+
+    const net = closest.income - closest.expense;
+    el.chartTooltip.innerHTML = `
+      <div class="tt-title">${closest.fullLabel}</div>
+      <div class="tt-row"><span style="color:#9be7c0;">● Thu:</span><span style="color:#9be7c0;font-weight:600;">+${formatVND(closest.income)} ₫</span></div>
+      <div class="tt-row"><span style="color:#f6aaaa;">● Chi:</span><span style="color:#f6aaaa;font-weight:600;">−${formatVND(closest.expense)} ₫</span></div>
+      <div class="tt-row tt-divider"><span>Chênh lệch:</span><span style="font-weight:600;">${net >= 0 ? '+' : '−'}${formatVND(Math.abs(net))} ₫</span></div>
+    `;
+    el.chartTooltip.classList.add('show');
+    const ttWidth = el.chartTooltip.offsetWidth || 205;
+    let leftPos = closest.x + 14;
+    if(leftPos + ttWidth > rect.width - 6) leftPos = Math.max(6, closest.x - ttWidth - 14);
+    el.chartTooltip.style.left = leftPos + 'px';
+    el.chartTooltip.style.top = '10px';
+  }
+
+  function clearChartHover(){
+    if(hoveredPointIndex !== -1){ hoveredPointIndex = -1; drawLineChart(cachedMonthsAsc); }
+    el.chartTooltip.classList.remove('show');
+  }
+
+  function assignTagToTransaction(txId, newTag){
+    const tx = state.transactions.find(t => t.id === txId);
+    if(!tx) return;
+    tx.tag = newTag || '';
+    editingTagTxId = null;
+    persist();
+    render();
+    showToast(newTag ? `Đã gắn nhãn "${newTag}"` : 'Đã gỡ nhãn');
+  }
+
+  function render(){
+    el.balanceValue.textContent = formatVND(state.balance);
+    el.setupBox.classList.toggle('show', !state.initialized);
+
+    const analytics = computeAnalytics();
+    el.totalExpenseValue.textContent = formatVND(analytics.totalExpense);
+    el.totalIncomeValue.textContent = formatVND(analytics.totalIncome);
+
+    renderBudget(analytics.currentMonthExpense, analytics.currentMonthKey);
+    syncMonthSelectors(analytics.monthsDesc, analytics.monthsAsc, analytics.currentMonthKey);
+    syncLedgerTagFilter();
+    updateChartHeaderAndSummary(analytics);
+    renderMonthlyTable(analytics.monthsDesc, analytics.currentMonthKey);
+    renderEndOfMonthAnalysis(analytics);
+    renderAnnualSummary(analytics);
+    renderWeekPlanner();
+    hoveredPointIndex = -1;
+    drawLineChart(analytics.monthsAsc);
+
+    let txs = state.transactions.slice().sort((a,b)=> b.ts - a.ts);
+    if(selectedLedgerMonth !== 'all') txs = txs.filter(tx => getMonthKey(tx.ts) === selectedLedgerMonth);
+    if(selectedLedgerTag !== 'all'){
+      if(selectedLedgerTag === '__unassigned__') txs = txs.filter(tx => !tx.tag || !String(tx.tag).trim());
+      else txs = txs.filter(tx => String(tx.tag || '').toLowerCase() === selectedLedgerTag.toLowerCase());
+    }
+
+    if(selectedLedgerMonth !== 'all' || selectedLedgerTag !== 'all'){
+      let fIn = 0, fOut = 0;
+      txs.forEach(t => { if(t.type === 'income') fIn += t.amount; else fOut += t.amount; });
+      const parts = [];
+      if(selectedLedgerMonth !== 'all') parts.push(formatMonthLabel(selectedLedgerMonth));
+      if(selectedLedgerTag !== 'all') parts.push(selectedLedgerTag === '__unassigned__' ? 'Chưa gắn nhãn' : `Nhãn: ${selectedLedgerTag}`);
+      el.ledgerFilteredBar.classList.add('show');
+      el.ledgerFilterSummaryText.textContent = `Đang lọc (${parts.join(' · ')})`;
+      el.ledgerFilterTotalsText.innerHTML = `<span style="color:var(--stamp-green);">Thu: +${formatVND(fIn)} ₫</span> · <span style="color:var(--stamp-red);">Chi: −${formatVND(fOut)} ₫</span>`;
+    } else {
+      el.ledgerFilteredBar.classList.remove('show');
+    }
+
+    el.txCount.textContent = txs.length + ' mục';
+    el.rows.innerHTML = '';
+
+    if(txs.length === 0){
+      el.emptyState.style.display = 'block';
+      el.emptyState.innerHTML = (selectedLedgerMonth === 'all' && selectedLedgerTag === 'all')
+        ? '<span class="glyph">✦</span>Chưa có giao dịch nào được ghi lại.'
+        : '<span class="glyph">✦</span>Không tìm thấy giao dịch phù hợp với bộ lọc đang chọn.';
+    } else {
+      el.emptyState.style.display = 'none';
+      const allTags = getAllTags();
+      txs.forEach(tx => {
+        const li = document.createElement('li');
+        li.className = 'row ' + (tx.type === 'expense' ? 'out' : 'in');
+        const meta = getTagMeta(tx.tag);
+        const tagBadgeText = meta.isUnassigned ? '+ Gắn nhãn' : `${meta.icon} ${escapeHtml(meta.name)}`;
+
+        let editorHtml = '';
+        if(editingTagTxId === tx.id){
+          const pillsHtml = allTags.map(t => {
+            const active = tx.tag && tx.tag.toLowerCase() === t.name.toLowerCase();
+            return `<button type="button" class="tag-pill ${active ? 'active' : ''}" data-assign-tx="${tx.id}" data-assign-tag="${escapeHtml(t.name)}">${t.icon} ${escapeHtml(t.name)}</button>`;
+          }).join('');
+          editorHtml = `<div class="tag-edit-popover">${pillsHtml}<button type="button" class="tag-pill" data-assign-tx="${tx.id}" data-assign-tag="">Gỡ nhãn</button><button type="button" class="tag-pill" data-close-tag-editor="1" style="margin-left:auto;">Đóng</button></div>`;
+        }
+
+        li.innerHTML = `
+          <span class="stamp">${tx.type === 'expense' ? 'Chi' : 'Thu'}</span>
+          <span class="meta">
+            <div class="item-top">
+              <span class="item-name">${escapeHtml(tx.name)}</span>
+              <span class="tx-tag-badge ${meta.isUnassigned ? 'unassigned' : ''}" data-edit-tag-id="${tx.id}" title="Bấm để đổi hoặc gán nhãn" style="background:${meta.bg};border-color:${meta.border};color:${meta.color};">${tagBadgeText}</span>
+            </div>
+            <div class="item-date">${formatDate(tx.ts)}</div>
+            ${editorHtml}
+          </span>
+          <span class="amount">${tx.type === 'expense' ? '−' : '+'}${formatVND(tx.amount)} ₫</span>
+          <button class="del" title="Xóa giao dịch" data-id="${tx.id}">✕</button>
+        `;
+        el.rows.appendChild(li);
+      });
+    }
+
+    if(state.transactions.length){
+      const latest = state.transactions.slice().sort((a,b)=> b.ts - a.ts)[0];
+      el.lastUpdate.textContent = 'Cập nhật gần nhất: ' + formatDate(latest.ts);
+    } else {
+      el.lastUpdate.textContent = 'Chưa có giao dịch nào';
+    }
+  }
+
+  function setup(){
+    const val = parseRawDigits(el.setupAmount.value);
+    if(isNaN(val) || val < 0){ showToast('Vui lòng nhập số tiền hợp lệ'); return; }
+    state.balance = val; state.initialized = true;
+    persist(); render(); el.setupAmount.value = '';
+    showToast('Đã thiết lập số dư ban đầu');
+  }
+
+  function addTransaction(type, nameInput, amountInput, defaultName, chosenTag){
+    const amount = parseRawDigits(amountInput.value);
+    if(isNaN(amount) || amount <= 0){ showToast('Vui lòng nhập số tiền hợp lệ'); return; }
+    const name = nameInput.value.trim() || (chosenTag ? chosenTag : defaultName);
+
+    if(type === 'expense' && amount > state.balance){
+      if(!confirm('Số tiền chi vượt quá số dư hiện có (' + formatVND(state.balance) + ' ₫). Vẫn ghi nhận khoản chi này?')) return;
+    }
+    if(type === 'expense' && state.monthlyLimit && state.monthlyLimit > 0){
+      const analytics = computeAnalytics();
+      const projected = analytics.currentMonthExpense + amount;
+      if(projected > state.monthlyLimit && analytics.currentMonthExpense <= state.monthlyLimit){
+        if(!confirm(`Khoản chi này sẽ làm tổng chi tháng này (${formatVND(projected)} ₫) vượt giới hạn (${formatVND(state.monthlyLimit)} ₫). Bạn vẫn muốn ghi?`)) return;
+      }
+    }
+
+    const nowTs = Date.now();
+    state.transactions.push({ id: nowTs + '-' + Math.random().toString(36).slice(2,7), type, name, amount, tag: chosenTag || '', ts: nowTs });
+    state.balance = type === 'expense' ? state.balance - amount : state.balance + amount;
+    if(!state.initialized) state.initialized = true;
+    selectedChartMonthKey = getMonthKey(nowTs);
+    selectedAnnualYear = new Date(nowTs).getFullYear();
+    persist(); render();
+    nameInput.value = ''; amountInput.value = '';
+    showToast(type === 'expense' ? `Đã trừ khoản chi${chosenTag ? ' (' + chosenTag + ')' : ''}` : `Đã cộng tiền vào${chosenTag ? ' (' + chosenTag + ')' : ''}`);
+  }
+
+  function setBudgetLimit(){
+    const val = parseRawDigits(el.budgetLimitInput.value);
+    if(isNaN(val) || val <= 0){ showToast('Vui lòng nhập mức giới hạn lớn hơn 0'); return; }
+    state.monthlyLimit = val; persist(); render();
+    el.budgetLimitInput.value = ''; el.budgetSetForm.style.display = 'none';
+    showToast('Đã lưu giới hạn chi tiêu hàng tháng');
+  }
+  function clearBudgetLimit(){
+    state.monthlyLimit = null; persist(); render();
+    el.budgetSetForm.style.display = 'none';
+    showToast('Đã xóa giới hạn chi tiêu');
+  }
+  function deleteTransaction(id){
+    const idx = state.transactions.findIndex(t => t.id === id);
+    if(idx === -1) return;
+    const tx = state.transactions[idx];
+    state.balance = tx.type === 'expense' ? state.balance + tx.amount : state.balance - tx.amount;
+    state.transactions.splice(idx, 1);
+    persist(); render(); showToast('Đã xóa giao dịch');
+  }
+
+  function updateSyncUI(){
+    if(!SYNC_ENABLED){
+      el.syncStatus.className = 'sync-status off';
+      el.syncStatusText.textContent = 'Đồng bộ chưa được cấu hình';
+      el.syncToggleBtn.style.display = 'none';
+      return;
+    }
+    if(syncCode){
+      el.syncStatus.className = 'sync-status on';
+      el.syncStatusText.textContent = 'Đã đồng bộ · ' + syncCode;
+      el.syncDisconnectedView.style.display = 'none';
+      el.syncConnectedView.style.display = 'block';
+      el.syncCodeDisplay.textContent = syncCode;
+    } else {
+      el.syncStatus.className = 'sync-status off';
+      el.syncStatusText.textContent = 'Chỉ lưu trên máy này';
+      el.syncDisconnectedView.style.display = 'block';
+      el.syncConnectedView.style.display = 'none';
+    }
+  }
+
+  function sanitizeCode(raw){
+    return raw.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9\-_]/g, '');
+  }
+
+  function connectSync(code){
+    if(!db){ showToast('Đồng bộ chưa được cấu hình trên trang này'); return; }
+    const clean = sanitizeCode(code);
+    if(!clean){ showToast('Vui lòng nhập mã đồng bộ hợp lệ'); return; }
+    if(unsubscribe) unsubscribe();
+    syncCode = clean;
+    localStorage.setItem(SYNC_CODE_KEY, syncCode);
+    updateSyncUI();
+
+    const docRef = db.collection(SYNC_COLLECTION).doc(syncCode);
+    unsubscribe = docRef.onSnapshot(snap => {
+      if(snap.metadata.hasPendingWrites) return;
+      if(snap.exists){
+        const data = snap.data();
+        applyingRemote = true;
+        state = {
+          initialized: !!data.initialized,
+          balance: typeof data.balance === 'number' ? data.balance : 0,
+          transactions: Array.isArray(data.transactions) ? data.transactions : [],
+          monthlyLimit: typeof data.monthlyLimit === 'number' ? data.monthlyLimit : null,
+          customTags: Array.isArray(data.customTags) ? data.customTags : []
+        };
+        save(); renderTagPickers(); render();
+        applyingRemote = false;
+      } else {
+        docRef.set({
+          balance: state.balance, transactions: state.transactions, initialized: state.initialized,
+          monthlyLimit: state.monthlyLimit, customTags: state.customTags || [],
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(err => console.error('Lỗi tạo dữ liệu đồng bộ:', err));
+      }
+    }, err => {
+      console.error('Lỗi lắng nghe đồng bộ:', err);
+      showToast('Mất kết nối đồng bộ — dữ liệu vẫn lưu trên máy này');
+    });
+    showToast('Đã kết nối đồng bộ');
+  }
+
+  function disconnectSync(){
+    if(unsubscribe) unsubscribe();
+    unsubscribe = null; syncCode = null;
+    localStorage.removeItem(SYNC_CODE_KEY);
+    updateSyncUI(); showToast('Đã ngắt kết nối đồng bộ');
+  }
+
+  // Icon Rail click & keyboard navigation
+  const railBtns = Array.from(document.querySelectorAll('[data-rail-view]'));
+  railBtns.forEach((btn, idx) => {
+    btn.addEventListener('click', () => switchView(btn.dataset.railView));
+    btn.addEventListener('keydown', e => {
+      if(e.key === 'ArrowDown' || e.key === 'ArrowRight'){
+        e.preventDefault(); railBtns[(idx + 1) % railBtns.length].focus();
+      } else if(e.key === 'ArrowUp' || e.key === 'ArrowLeft'){
+        e.preventDefault(); railBtns[(idx - 1 + railBtns.length) % railBtns.length].focus();
+      } else if(e.key === 'Home'){
+        e.preventDefault(); railBtns[0].focus();
+      } else if(e.key === 'End'){
+        e.preventDefault(); railBtns[railBtns.length - 1].focus();
+      }
+    });
+  });
+
+  // Week Planner form & back button
+  el.wpAddForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const title = el.wpNewTitle.value.trim();
+    if(!title) return;
+    const allTags = getAllTags();
+    wpSessionsByDay[selectedWpDay].push({
+      id: `${selectedWpDay}-${Date.now()}`,
+      title,
+      timeRange: el.wpNewTime.value.trim() || 'Linh hoạt',
+      category: allTags[0] ? allTags[0].name : 'Cá nhân',
+      completed: false
+    });
+    el.wpNewTitle.value = '';
+    renderWeekPlanner();
+    showToast('Đã thêm phiên mới vào kế hoạch');
+  });
+  el.wpBackToMainBtn.addEventListener('click', () => switchView('main'));
+
+  document.querySelectorAll('.amount-input').forEach(attachCommaInputBehavior);
+  el.commaToggle.checked = useCommaFormat;
+  el.commaToggle.addEventListener('change', () => {
+    useCommaFormat = el.commaToggle.checked;
+    localStorage.setItem(COMMA_PREF_KEY, String(useCommaFormat));
+    refreshAllAmountInputs();
+    showToast(useCommaFormat ? 'Đã bật dấu phẩy khi nhập tiền' : 'Đã tắt dấu phẩy khi nhập tiền');
+  });
+
+  document.querySelectorAll('.quick-chips').forEach(group => {
+    group.addEventListener('click', e => {
+      const btn = e.target.closest('.chip-btn');
+      if(!btn) return;
+      const targetInput = document.getElementById(group.dataset.target);
+      const nextVal = (parseRawDigits(targetInput.value) || 0) + (parseInt(btn.dataset.val, 10) || 0);
+      targetInput.value = formatInputString(String(nextVal));
+      targetInput.focus();
+    });
+  });
+
+  el.expenseCustomTagAddBtn.addEventListener('click', () => { addCustomTag(el.expenseCustomTagInput.value, 'expense'); el.expenseCustomTagInput.value = ''; el.expenseCustomTagBox.classList.remove('show'); });
+  el.expenseCustomTagInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ addCustomTag(el.expenseCustomTagInput.value, 'expense'); el.expenseCustomTagInput.value = ''; el.expenseCustomTagBox.classList.remove('show'); } });
+  el.incomeCustomTagAddBtn.addEventListener('click', () => { addCustomTag(el.incomeCustomTagInput.value, 'income'); el.incomeCustomTagInput.value = ''; el.incomeCustomTagBox.classList.remove('show'); });
+  el.incomeCustomTagInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ addCustomTag(el.incomeCustomTagInput.value, 'income'); el.incomeCustomTagInput.value = ''; el.incomeCustomTagBox.classList.remove('show'); } });
+
+  document.querySelectorAll('.section-tab-btn').forEach(btn => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+  el.quickToWeekPlannerBtn.addEventListener('click', () => switchView('weekPlanner'));
+  el.quickToAnalysisBtn.addEventListener('click', () => switchView('monthAnalysis'));
+  el.scrollToAnnualBtn.addEventListener('click', () => switchView('annual'));
+  el.nyJumpBtn.addEventListener('click', () => switchView('annual'));
+  el.eomJumpBtn.addEventListener('click', () => { selectedAnalysisMonthKey = getPreviousMonthKey(getMonthKey(Date.now())); render(); switchView('monthAnalysis'); });
+  el.eomDismissBtn.addEventListener('click', () => { localStorage.setItem(EOM_DISMISS_KEY, getPreviousMonthKey(getMonthKey(Date.now()))); el.eomBanner.classList.remove('show'); });
+  el.anBackToMainBtn.addEventListener('click', () => switchView('main'));
+  el.anGoToAnnualBtn.addEventListener('click', () => switchView('annual'));
+  el.annualBackToMainBtn.addEventListener('click', () => switchView('main'));
+  el.annualGoToAnalysisBtn.addEventListener('click', () => switchView('monthAnalysis'));
+
+  el.analysisMonthSelect.addEventListener('change', () => { selectedAnalysisMonthKey = el.analysisMonthSelect.value; render(); });
+  el.analysisPrevMonthBtn.addEventListener('click', () => {
+    const a = computeAnalytics(), idx = a.monthsAsc.findIndex(m => m.key === selectedAnalysisMonthKey);
+    if(idx > 0){ selectedAnalysisMonthKey = a.monthsAsc[idx - 1].key; render(); }
+  });
+  el.analysisNextMonthBtn.addEventListener('click', () => {
+    const a = computeAnalytics(), idx = a.monthsAsc.findIndex(m => m.key === selectedAnalysisMonthKey);
+    if(idx >= 0 && idx < a.monthsAsc.length - 1){ selectedAnalysisMonthKey = a.monthsAsc[idx + 1].key; render(); }
+  });
+  el.anCopyTextBtn.addEventListener('click', () => {
+    if(!lastGeneratedAnalysisPlainText) return;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(lastGeneratedAnalysisPlainText).then(() => showToast('Đã sao chép bản phân tích tháng')).catch(() => showToast('Không sao chép được tự động'));
+    }
+  });
+
+  function selectChartMonth(mKey){
+    selectedChartMonthKey = mKey; chartMode = 'singleMonth';
+    el.chartModeSingleMonthBtn.classList.add('active'); el.chartModeAllMonthsBtn.classList.remove('active');
+    clearChartHover(); render();
+  }
+  el.chartMonthSelect.addEventListener('change', () => selectChartMonth(el.chartMonthSelect.value));
+  el.chartPrevMonthBtn.addEventListener('click', () => {
+    const a = computeAnalytics(), idx = a.monthsAsc.findIndex(m => m.key === selectedChartMonthKey);
+    if(idx > 0) selectChartMonth(a.monthsAsc[idx - 1].key);
+  });
+  el.chartNextMonthBtn.addEventListener('click', () => {
+    const a = computeAnalytics(), idx = a.monthsAsc.findIndex(m => m.key === selectedChartMonthKey);
+    if(idx >= 0 && idx < a.monthsAsc.length - 1) selectChartMonth(a.monthsAsc[idx + 1].key);
+  });
+  el.chartModeSingleMonthBtn.addEventListener('click', () => { chartMode = 'singleMonth'; el.chartModeSingleMonthBtn.classList.add('active'); el.chartModeAllMonthsBtn.classList.remove('active'); clearChartHover(); render(); });
+  el.chartModeAllMonthsBtn.addEventListener('click', () => { chartMode = 'allMonths'; el.chartModeAllMonthsBtn.classList.add('active'); el.chartModeSingleMonthBtn.classList.remove('active'); clearChartHover(); render(); });
+
+  el.trendCanvas.addEventListener('mousemove', e => handleChartPointer(e.clientX));
+  el.trendCanvas.addEventListener('touchstart', e => { if(e.touches && e.touches[0]) handleChartPointer(e.touches[0].clientX); }, { passive: true });
+  el.trendCanvas.addEventListener('touchmove', e => { if(e.touches && e.touches[0]) handleChartPointer(e.touches[0].clientX); }, { passive: true });
+  el.trendCanvas.addEventListener('mouseleave', clearChartHover);
+  window.addEventListener('resize', () => drawLineChart(cachedMonthsAsc));
+
+  el.monthlyTableBody.addEventListener('click', e => {
+    const analyzeBtn = e.target.closest('[data-open-analysis-month]');
+    if(analyzeBtn){ selectedAnalysisMonthKey = analyzeBtn.dataset.openAnalysisMonth; render(); switchView('monthAnalysis'); return; }
+    const tr = e.target.closest('tr[data-month]');
+    if(!tr) return;
+    const mKey = tr.dataset.month;
+    selectedChartMonthKey = mKey; chartMode = 'singleMonth';
+    el.chartModeSingleMonthBtn.classList.add('active'); el.chartModeAllMonthsBtn.classList.remove('active');
+    selectedLedgerMonth = (selectedLedgerMonth === mKey) ? 'all' : mKey;
+    clearChartHover(); render(); showToast(`Đang xem biểu đồ ${formatMonthLabel(mKey)}`);
+  });
+
+  el.annualYearSelect.addEventListener('change', () => { selectedAnnualYear = parseInt(el.annualYearSelect.value, 10); render(); });
+  el.ledgerMonthFilter.addEventListener('change', () => { selectedLedgerMonth = el.ledgerMonthFilter.value; if(selectedLedgerMonth !== 'all') selectedChartMonthKey = selectedLedgerMonth; render(); });
+  el.ledgerTagFilter.addEventListener('change', () => { selectedLedgerTag = el.ledgerTagFilter.value; render(); });
+
+  el.syncToggleBtn.addEventListener('click', () => el.syncPanel.classList.toggle('show'));
+  el.syncConnectBtn.addEventListener('click', () => { connectSync(el.syncCodeInput.value); el.syncCodeInput.value = ''; });
+  el.syncCodeInput.addEventListener('keydown', e => { if(e.key === 'Enter'){ connectSync(el.syncCodeInput.value); el.syncCodeInput.value = ''; } });
+  el.syncDisconnectBtn.addEventListener('click', disconnectSync);
+
+  el.budgetEditBtn.addEventListener('click', () => {
+    const showing = el.budgetSetForm.style.display !== 'none';
+    if(!showing && state.monthlyLimit) el.budgetLimitInput.value = formatInputString(String(state.monthlyLimit));
+    el.budgetSetForm.style.display = showing ? 'none' : 'flex';
+  });
+  el.budgetSaveBtn.addEventListener('click', setBudgetLimit);
+  el.budgetClearBtn.addEventListener('click', clearBudgetLimit);
+  el.budgetLimitInput.addEventListener('keydown', e => { if(e.key === 'Enter') setBudgetLimit(); });
+
+  el.setupBtn.addEventListener('click', setup);
+  el.setupAmount.addEventListener('keydown', e => { if(e.key === 'Enter') setup(); });
+  el.expenseBtn.addEventListener('click', () => addTransaction('expense', el.expenseName, el.expenseAmount, 'Khoản chi', selectedExpenseTag));
+  el.expenseAmount.addEventListener('keydown', e => { if(e.key === 'Enter') addTransaction('expense', el.expenseName, el.expenseAmount, 'Khoản chi', selectedExpenseTag); });
+  el.incomeBtn.addEventListener('click', () => addTransaction('income', el.incomeName, el.incomeAmount, 'Tiền thêm vào', selectedIncomeTag));
+  el.incomeAmount.addEventListener('keydown', e => { if(e.key === 'Enter') addTransaction('income', el.incomeName, el.incomeAmount, 'Tiền thêm vào', selectedIncomeTag); });
+
+  el.rows.addEventListener('click', e => {
+    const delBtn = e.target.closest('.del');
+    if(delBtn){ deleteTransaction(delBtn.dataset.id); return; }
+    const editBadge = e.target.closest('[data-edit-tag-id]');
+    if(editBadge){ const id = editBadge.dataset.editTagId; editingTagTxId = (editingTagTxId === id) ? null : id; render(); return; }
+    const assignBtn = e.target.closest('[data-assign-tx]');
+    if(assignBtn){ assignTagToTransaction(assignBtn.dataset.assignTx, assignBtn.dataset.assignTag); return; }
+    if(e.target.closest('[data-close-tag-editor]')){ editingTagTxId = null; render(); }
+  });
+
+  renderTagPickers();
+  refreshAllAmountInputs();
+  updateSyncUI();
+  render();
+
+  const savedCode = localStorage.getItem(SYNC_CODE_KEY);
+  if(SYNC_ENABLED && savedCode) connectSync(savedCode);
+})();
+</script>
+</body>
+</html>
