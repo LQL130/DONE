@@ -10,7 +10,6 @@ targets:
     deploymentTarget: "15.0"
     sources:
       - path: SoQuy
-    resources:
       - path: Web
         type: folder
     settings:
