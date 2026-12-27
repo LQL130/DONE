@@ -1,0 +1,146 @@
+name: Build SoQuy IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Prepare Web bundle from root index.html
+        run: |
+          mkdir -p Web
+          cp index.html Web/index.html
+
+      - name: Generate AppIcon PNG (1024x1024)
+        run: |
+          mkdir -p SoQuy/Assets.xcassets/AppIcon.appiconset
+          cat << 'EOF' > SoQuy/Assets.xcassets/Contents.json
+          {
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
+          cat << 'EOF' > SoQuy/Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images" : [
+              {
+                "filename" : "AppIcon.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {
+              "author" : "xcode",
+              "version" : 1
+            }
+          }
+          EOF
+          swift - << 'SWIFT'
+          import AppKit
+          import CoreGraphics
+
+          let size = CGSize(width: 1024, height: 1024)
+          let rep = NSBitmapImageRep(
+              bitmapDataPlanes: nil,
+              pixelsWide: Int(size.width),
+              pixelsHigh: Int(size.height),
+              bitsPerSample: 8,
+              samplesPerPixel: 4,
+              hasAlpha: true,
+              isPlanar: false,
+              colorSpaceName: .deviceRGB,
+              bytesPerRow: 0,
+              bitsPerPixel: 0
+          )!
+          NSGraphicsContext.saveGraphicsState()
+          NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+          let ctx = NSGraphicsContext.current!.cgContext
+
+          // Background deep ledger green
+          ctx.setFillColor(red: 27/255, green: 58/255, blue: 47/255, alpha: 1)
+          ctx.fill(CGRect(origin: .zero, size: size))
+
+          // Passbook paper card
+          let cardPath = CGPath(roundedRect: CGRect(x: 192, y: 176, width: 640, height: 672), cornerWidth: 72, cornerHeight: 72, transform: nil)
+          ctx.setFillColor(red: 251/255, green: 248/255, blue: 239/255, alpha: 1)
+          ctx.addPath(cardPath)
+          ctx.fillPath()
+
+          // Brass spine
+          let spinePath = CGPath(roundedRect: CGRect(x: 192, y: 176, width: 88, height: 672), cornerWidth: 36, cornerHeight: 36, transform: nil)
+          ctx.setFillColor(red: 184/255, green: 146/255, blue: 63/255, alpha: 1)
+          ctx.addPath(spinePath)
+          ctx.fillPath()
+
+          // Dark green seal circle
+          ctx.setFillColor(red: 27/255, green: 58/255, blue: 47/255, alpha: 1)
+          ctx.fillEllipse(in: CGRect(x: 444, y: 492, width: 232, height: 232))
+
+          // VND symbol
+          let attrs: [NSAttributedString.Key: Any] = [
+              .font: NSFont.boldSystemFont(ofSize: 138),
+              .foregroundColor: NSColor(red: 233/255, green: 217/255, blue: 171/255, alpha: 1)
+          ]
+          let str = NSAttributedString(string: "₫", attributes: attrs)
+          let textSize = str.size()
+          str.draw(at: CGPoint(x: 560 - textSize.width / 2, y: 608 - textSize.height / 2))
+
+          // Accent bars below seal
+          let bar1 = CGPath(roundedRect: CGRect(x: 368, y: 372, width: 384, height: 36), cornerWidth: 18, cornerHeight: 18, transform: nil)
+          ctx.setFillColor(red: 47/255, green: 107/255, blue: 79/255, alpha: 1)
+          ctx.addPath(bar1)
+          ctx.fillPath()
+
+          let bar2 = CGPath(roundedRect: CGRect(x: 368, y: 296, width: 272, height: 36), cornerWidth: 18, cornerHeight: 18, transform: nil)
+          ctx.setFillColor(red: 255/255, green: 112/255, blue: 64/255, alpha: 1)
+          ctx.addPath(bar2)
+          ctx.fillPath()
+
+          NSGraphicsContext.restoreGraphicsState()
+          let pngData = rep.representation(using: .png, properties: [:])!
+          try pngData.write(to: URL(fileURLWithPath: "SoQuy/Assets.xcassets/AppIcon.appiconset/AppIcon.png"))
+          SWIFT
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project SoQuy.xcodeproj \
+            -scheme SoQuy \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Verify and package SoQuy.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/SoQuy.app Payload/SoQuy.app
+          echo "=== Info.plist check ==="
+          plutil -p Payload/SoQuy.app/Info.plist | grep -E "CFBundleIdentifier|CFBundleExecutable|CFBundleDisplayName"
+          test -f Payload/SoQuy.app/SoQuy
+          test -f Payload/SoQuy.app/Web/index.html
+          zip -r SoQuy.ipa Payload
+
+      - name: Upload SoQuy.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoQuy-IPA
+          path: SoQuy.ipa
